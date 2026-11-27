@@ -40,6 +40,14 @@ export interface AyahBookmark {
   createdAt: number;
 }
 
+export interface FavoriteReading {
+  id: string;
+  reciterName: string;
+  moshafName: string;
+  riwayahTag: string;
+  surahUrl: string;
+}
+
 export interface SurahHadith {
   id: string;
   text: string;

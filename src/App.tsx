@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Bookmark,
   Image as ImageIcon,
   Moon,
   Radio,
+  Star,
   Sun,
+  WifiOff,
   Zap,
 } from 'lucide-react';
 import {
@@ -12,6 +13,7 @@ import {
   AudioTrack,
   AyahBookmark,
   AyahItem,
+  FavoriteReading,
 } from './types';
 import {
   CAIRO_QURAN_RADIO_STREAMS,
@@ -25,6 +27,7 @@ import { TafsirSection } from './components/TafsirSection';
 import { WallpaperModal } from './components/WallpaperModal';
 import { BookmarksDrawer } from './components/BookmarksDrawer';
 import { GlobalAudioPlayer } from './components/GlobalAudioPlayer';
+import { PWAInstallButton } from './components/PWAInstallButton';
 
 const NAV_SECTIONS: Array<{ id: ActiveSection; label: string }> = [
   { id: 'home', label: 'الرئيسية' },
@@ -49,6 +52,21 @@ export default function App() {
       next.add(section);
       return next;
     });
+  }, []);
+
+  // Online / Offline indicator for PWA
+  const [isOnline, setIsOnline] = useState<boolean>(
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
   }, []);
 
   // Theme State (Light / Dark)
@@ -100,7 +118,7 @@ export default function App() {
     }
   };
 
-  // Multi-Bookmarks State (persisted in localStorage)
+  // Unified Favorites State: Individual Recitations + Ayah Bookmarks
   const [bookmarks, setBookmarks] = useState<AyahBookmark[]>(() => {
     try {
       const raw = localStorage.getItem('baqarah_bookmarks_v2');
@@ -125,7 +143,22 @@ export default function App() {
     }
     return [];
   });
-  const [bookmarksDrawerOpen, setBookmarksDrawerOpen] = useState(false);
+
+  const [favoriteReadings, setFavoriteReadings] = useState<FavoriteReading[]>(() => {
+    try {
+      const raw = localStorage.getItem('baqarah_fav_readings_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // ignore parse errors
+    }
+    return [];
+  });
+
+  const [favoritesDrawerOpen, setFavoritesDrawerOpen] = useState(false);
+  const [favoritesInitialTab, setFavoritesInitialTab] = useState<'readings' | 'ayahs'>('readings');
   const [readingJumpTarget, setReadingJumpTarget] = useState<{
     ayah: number;
     page: number;
@@ -139,6 +172,26 @@ export default function App() {
       // ignore storage quota errors
     }
   }, [bookmarks]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('baqarah_fav_readings_v1', JSON.stringify(favoriteReadings));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [favoriteReadings]);
+
+  const handleToggleFavoriteReading = useCallback((reading: FavoriteReading) => {
+    setFavoriteReadings((prev) => {
+      const exists = prev.some((r) => r.id === reading.id);
+      if (exists) return prev.filter((r) => r.id !== reading.id);
+      return [reading, ...prev];
+    });
+  }, []);
+
+  const handleRemoveFavoriteReading = useCallback((id: string) => {
+    setFavoriteReadings((prev) => prev.filter((r) => r.id !== id));
+  }, []);
 
   const handleToggleBookmark = useCallback((ayah: AyahItem) => {
     setBookmarks((prev) => {
@@ -179,6 +232,11 @@ export default function App() {
     },
     [navigateTo]
   );
+
+  const openFavorites = useCallback((tab: 'readings' | 'ayahs') => {
+    setFavoritesInitialTab(tab);
+    setFavoritesDrawerOpen(true);
+  }, []);
 
   // Screen Wake Lock ("البقاء مضاءً أثناء الاستخدام")
   const [wakeLockEnabled, setWakeLockEnabled] = useState<boolean>(() => {
@@ -285,11 +343,9 @@ export default function App() {
   const [audioError, setAudioError] = useState<string | null>(null);
   const [radioStreamIndex, setRadioStreamIndex] = useState(0);
 
-  // Visual Cinema coordination
   const [externalAudioStopNonce, setExternalAudioStopNonce] = useState(0);
   const [visualCinemaPlaying, setVisualCinemaPlaying] = useState(false);
 
-  // Sleep Timer state
   const [sleepEndAt, setSleepEndAt] = useState<number | null>(null);
   const [sleepSecondsLeft, setSleepSecondsLeft] = useState<number | null>(null);
   const [sleepNotice, setSleepNotice] = useState<string | null>(null);
@@ -335,7 +391,6 @@ export default function App() {
 
   const playTrack = useCallback(
     (track: AudioTrack) => {
-      // Stop Visual Cinema audio if running so two audio sources don't overlap
       setExternalAudioStopNonce((n) => n + 1);
 
       if (!audioRef.current) {
@@ -447,10 +502,11 @@ export default function App() {
   );
 
   const isHome = activeSection === 'home';
+  const totalFavoritesCount = favoriteReadings.length + bookmarks.length;
 
   return (
     <div className="relative min-h-screen flex flex-col">
-      {/* Background Wallpaper Layer: Lighter atmospheric scrim on Home so the backdrop shines */}
+      {/* Background Wallpaper Layer */}
       {activeWallpaperSrc && (
         <div className="fixed inset-0 -z-10 pointer-events-none">
           <img
@@ -462,7 +518,7 @@ export default function App() {
           <div
             className={`absolute inset-0 transition-colors duration-300 ${
               isHome
-                ? 'bg-[#FAF7F2]/30 dark:bg-[#0B0F0D]/42'
+                ? 'bg-[#FAF7F2]/28 dark:bg-[#0B0F0D]/40'
                 : 'bg-[#FAF7F2]/85 dark:bg-[#0B0F0D]/86 backdrop-blur-[2px]'
             }`}
           />
@@ -557,7 +613,7 @@ export default function App() {
           currentTrack ? 'pb-28' : 'pb-12'
         }`}
       >
-        {/* Operational Utility Strip: Date (Hijri + Gregorian), Clock, Bookmarks, Wake Lock, Theme, Wallpapers */}
+        {/* Operational Utility Strip */}
         <section
           aria-label="شريط التاريخ والأدوات"
           className="border border-stone-200/80 dark:border-stone-800/80 bg-white/85 dark:bg-[#141917]/85 backdrop-blur-md rounded-xl px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
@@ -577,14 +633,16 @@ export default function App() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Bookmarks Drawer Trigger */}
+            {/* Unified Favorites Drawer Trigger */}
             <button
               type="button"
-              onClick={() => setBookmarksDrawerOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors whitespace-nowrap shrink-0 tabular-nums"
+              onClick={() =>
+                openFavorites(activeSection === 'reading' ? 'ayahs' : 'readings')
+              }
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-amber-700/35 dark:border-amber-500/35 bg-amber-50/75 dark:bg-amber-950/30 text-amber-900 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-950/50 transition-colors whitespace-nowrap shrink-0 tabular-nums"
             >
-              <Bookmark className="w-3.5 h-3.5" />
-              <span>المحفوظة ({bookmarks.length})</span>
+              <Star className="w-3.5 h-3.5 fill-current" />
+              <span>قائمة المفضلة ({totalFavoritesCount})</span>
             </button>
 
             {/* Keep Screen Awake Toggle */}
@@ -631,6 +689,9 @@ export default function App() {
               <ImageIcon className="w-3.5 h-3.5" />
               <span>خلفيات التطبيق</span>
             </button>
+
+            {/* PWA Install Button */}
+            <PWAInstallButton />
           </div>
         </section>
 
@@ -668,9 +729,7 @@ export default function App() {
         {/* Periodic Hadith Virtues Display — shown on Home page only */}
         {activeSection === 'home' && <HadithCarousel />}
 
-        {/* Home View intentionally remains open & serene below HadithCarousel so background wallpaper shines */}
-
-        {/* Mounted Sections (kept alive across tab switches so playing audio/video never interrupts) */}
+        {/* Mounted Sections (kept alive across tab switches) */}
         {visitedSections.has('reading') && (
           <div className={activeSection === 'reading' ? 'block' : 'hidden'}>
             <ReadingSection
@@ -679,7 +738,7 @@ export default function App() {
               currentTrack={currentTrack}
               isPlaying={isPlaying}
               onToggleBookmark={handleToggleBookmark}
-              onOpenBookmarks={() => setBookmarksDrawerOpen(true)}
+              onOpenBookmarks={() => openFavorites('ayahs')}
               onOpenTafsirForAyah={handleOpenTafsirForAyah}
               onPlayTrack={playTrack}
               onTogglePlay={togglePlay}
@@ -692,6 +751,9 @@ export default function App() {
             <ListeningSection
               currentTrack={currentTrack}
               isPlaying={isPlaying}
+              favoriteReadings={favoriteReadings}
+              onToggleFavoriteReading={handleToggleFavoriteReading}
+              onOpenFavorites={() => openFavorites('readings')}
               onPlayTrack={playTrack}
               onTogglePlay={togglePlay}
               onToggleCairoRadio={toggleCairoRadio}
@@ -725,17 +787,32 @@ export default function App() {
 
       {/* Quiet Editorial Footer */}
       <footer className="border-t border-stone-200/80 dark:border-stone-800/80 bg-white/75 dark:bg-[#0D110F]/80 backdrop-blur-md py-4 px-4 text-center text-xs text-stone-600 dark:text-stone-400">
-        موسوعة سورة البقرة · القراءة بالروايات المتواترة · تسجيلات الإذاعة المصرية · المصحف المرئي · موسوعة التفسير
+        موسوعة سورة البقرة · أخذها بركة · القراءة بالروايات المتواترة · تسجيلات الإذاعة المصرية · موسوعة التفسير
       </footer>
 
-      {/* Bookmarks Drawer */}
+      {/* Offline Status Banner */}
+      {!isOnline && (
+        <div className="fixed bottom-20 left-4 z-50 flex items-center gap-2 rounded-lg bg-amber-700 px-3 py-2 text-xs font-medium text-white shadow-lg">
+          <WifiOff className="w-3.5 h-3.5" />
+          <span>وضع عدم الاتصال — يتم استخدام البيانات المحفوظة</span>
+        </div>
+      )}
+
+      {/* Unified Favorites Drawer (Recitations + Bookmarked Ayahs) */}
       <BookmarksDrawer
-        isOpen={bookmarksDrawerOpen}
-        onClose={() => setBookmarksDrawerOpen(false)}
+        isOpen={favoritesDrawerOpen}
+        initialTab={favoritesInitialTab}
+        onClose={() => setFavoritesDrawerOpen(false)}
         bookmarks={bookmarks}
+        favoriteReadings={favoriteReadings}
+        currentTrack={currentTrack}
+        isPlaying={isPlaying}
         onGoToBookmark={handleGoToBookmark}
         onRemoveBookmark={handleRemoveBookmark}
         onUpdateBookmarkNote={handleUpdateBookmarkNote}
+        onPlayTrack={playTrack}
+        onTogglePlay={togglePlay}
+        onRemoveFavoriteReading={handleRemoveFavoriteReading}
       />
 
       {/* Wallpaper Picker & Device Upload Modal */}
