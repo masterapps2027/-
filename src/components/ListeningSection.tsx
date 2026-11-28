@@ -1,5 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Download, Headphones, Pause, Play, Radio, Search, Star } from 'lucide-react';
+import {
+  Download,
+  Headphones,
+  ListMusic,
+  ListPlus,
+  Pause,
+  Play,
+  Radio,
+  Search,
+  Star,
+} from 'lucide-react';
 import { AudioTrack, FavoriteReading, ReciterEntry } from '../types';
 import { fetchBaqarahReciters } from '../services/quranApi';
 import { FEATURED_EGYPTIAN_RECITERS } from '../data/encyclopediaData';
@@ -8,8 +18,12 @@ interface ListeningSectionProps {
   currentTrack: AudioTrack | null;
   isPlaying: boolean;
   favoriteReadings: FavoriteReading[];
+  playlistsCount: number;
   onToggleFavoriteReading: (reading: FavoriteReading) => void;
   onOpenFavorites: () => void;
+  onOpenPlaylists: () => void;
+  onAddTrackToPlaylist: (track: AudioTrack) => void;
+  onPlayFavoritesQueue: () => void;
   onPlayTrack: (track: AudioTrack) => void;
   onTogglePlay: () => void;
   onToggleCairoRadio: () => void;
@@ -30,8 +44,12 @@ export function ListeningSection({
   currentTrack,
   isPlaying,
   favoriteReadings,
+  playlistsCount,
   onToggleFavoriteReading,
   onOpenFavorites,
+  onOpenPlaylists,
+  onAddTrackToPlaylist,
+  onPlayFavoritesQueue,
   onPlayTrack,
   onTogglePlay,
   onToggleCairoRadio,
@@ -139,6 +157,15 @@ export function ListeningSection({
 
           <button
             type="button"
+            onClick={onOpenPlaylists}
+            className="inline-flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-medium border border-emerald-700/35 dark:border-emerald-500/35 bg-emerald-50/80 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-950/50 transition-colors whitespace-nowrap shrink-0 tabular-nums"
+          >
+            <ListMusic className="w-4 h-4" />
+            <span>قوائم التشغيل ({playlistsCount})</span>
+          </button>
+
+          <button
+            type="button"
             onClick={onToggleCairoRadio}
             className={`inline-flex items-center justify-center gap-2.5 px-5 py-3 rounded-xl text-sm font-semibold transition-colors whitespace-nowrap shrink-0 border ${
               isCairoRadioActive && isPlaying
@@ -162,7 +189,7 @@ export function ListeningSection({
           aria-label="التلاوات المفضلة"
           className="border border-amber-700/35 dark:border-amber-500/35 bg-amber-50/75 dark:bg-[#191A14]/90 backdrop-blur-md rounded-xl p-5 sm:p-6 space-y-4"
         >
-          <div className="flex items-center justify-between gap-2 border-b border-amber-700/20 dark:border-amber-500/20 pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-700/20 dark:border-amber-500/20 pb-3">
             <div>
               <h2 className="font-editorial text-xl font-bold text-stone-900 dark:text-stone-100">
                 تلاواتك المفضلة
@@ -171,9 +198,21 @@ export function ListeningSection({
                 التلاوات المحددة التي اخترتها للوصول والتشغيل المباشر بضغطة واحدة
               </p>
             </div>
-            <span className="text-xs font-medium text-amber-900 dark:text-amber-300 tabular-nums">
-              {favoriteReadings.length} {favoriteReadings.length === 1 ? 'تلاوة' : 'تلاوات'}
-            </span>
+            <div className="flex items-center gap-2.5">
+              <span className="text-xs font-medium text-amber-900 dark:text-amber-300 tabular-nums">
+                {favoriteReadings.length} {favoriteReadings.length === 1 ? 'تلاوة' : 'تلاوات'}
+              </span>
+              {favoriteReadings.length > 1 && (
+                <button
+                  type="button"
+                  onClick={onPlayFavoritesQueue}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-800 text-white hover:bg-emerald-900 transition-colors whitespace-nowrap shrink-0"
+                >
+                  <Play className="w-3.5 h-3.5" />
+                  تشغيل الكل كقائمة
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -199,6 +238,24 @@ export function ListeningSection({
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onAddTrackToPlaylist({
+                          id: `pl-${item.id}`,
+                          title: `سورة البقرة · ${item.reciterName}`,
+                          subtitle: item.moshafName,
+                          url: item.surahUrl,
+                          sourceLabel: 'موسوعة قراء سورة البقرة',
+                          isLive: false,
+                        })
+                      }
+                      aria-label={`إضافة ${item.moshafName} إلى قائمة تشغيل`}
+                      title="إضافة لقائمة تشغيل"
+                      className="p-2 rounded-lg text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors"
+                    >
+                      <ListPlus className="w-4 h-4" />
+                    </button>
                     <button
                       type="button"
                       onClick={() => onToggleFavoriteReading(item)}
@@ -307,6 +364,25 @@ export function ListeningSection({
                       </div>
 
                       <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onAddTrackToPlaylist({
+                              id: `pl-${readingId}`,
+                              title: `سورة البقرة · ${reciter.name}`,
+                              subtitle: m.name,
+                              url: m.surahUrl,
+                              sourceLabel: 'موسوعة قراء سورة البقرة',
+                              isLive: false,
+                            })
+                          }
+                          aria-label={`إضافة ${m.name} إلى قائمة تشغيل`}
+                          title="إضافة لقائمة تشغيل"
+                          className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg border border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 hover:text-emerald-800 dark:hover:text-emerald-400 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors"
+                        >
+                          <ListPlus className="w-4 h-4" />
+                        </button>
+
                         <button
                           type="button"
                           onClick={() =>
@@ -467,6 +543,25 @@ export function ListeningSection({
                           {m.name}
                         </span>
                         <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onAddTrackToPlaylist({
+                                id: `pl-${readingId}`,
+                                title: `سورة البقرة · ${reciter.name}`,
+                                subtitle: m.name,
+                                url: m.surahUrl,
+                                sourceLabel: 'موسوعة قراء سورة البقرة',
+                                isLive: false,
+                              })
+                            }
+                            aria-label={`إضافة ${m.name} إلى قائمة تشغيل`}
+                            title="إضافة لقائمة تشغيل"
+                            className="p-1.5 rounded-md text-stone-500 dark:text-stone-400 hover:text-emerald-800 dark:hover:text-emerald-400 hover:bg-stone-200/60 dark:hover:bg-stone-800 transition-colors"
+                          >
+                            <ListPlus className="w-3.5 h-3.5" />
+                          </button>
+
                           <button
                             type="button"
                             onClick={() =>

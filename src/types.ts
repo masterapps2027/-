@@ -105,6 +105,20 @@ export interface AudioTrack {
   isLive?: boolean;
 }
 
+export interface UserPlaylist {
+  id: string;
+  name: string;
+  tracks: AudioTrack[];
+  createdAt: number;
+}
+
+export interface ActiveAudioQueue {
+  playlistId: string;
+  playlistName: string;
+  tracks: AudioTrack[];
+  currentIndex: number;
+}
+
 export interface WallpaperOption {
   id: string;
   label: string;

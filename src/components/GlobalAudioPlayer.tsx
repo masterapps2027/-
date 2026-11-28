@@ -1,8 +1,20 @@
-import { Pause, Play, Radio, RotateCcw, RotateCw, Timer, Volume2, X } from 'lucide-react';
-import { AudioTrack } from '../types';
+import {
+  Pause,
+  Play,
+  Radio,
+  RotateCcw,
+  RotateCw,
+  SkipBack,
+  SkipForward,
+  Timer,
+  Volume2,
+  X,
+} from 'lucide-react';
+import { ActiveAudioQueue, AudioTrack } from '../types';
 
 interface GlobalAudioPlayerProps {
   track: AudioTrack | null;
+  activeQueue?: ActiveAudioQueue | null;
   isPlaying: boolean;
   isLoading: boolean;
   currentTime: number;
@@ -13,6 +25,8 @@ interface GlobalAudioPlayerProps {
   sleepNotice: string | null;
   onSetSleepMinutes: (minutes: number | null) => void;
   onTogglePlay: () => void;
+  onPrevTrack?: () => void;
+  onNextTrack?: () => void;
   onSeek: (time: number) => void;
   onChangeRate: (rate: number) => void;
   onClose: () => void;
@@ -30,6 +44,7 @@ function formatTime(sec: number): string {
 
 export function GlobalAudioPlayer({
   track,
+  activeQueue,
   isPlaying,
   isLoading,
   currentTime,
@@ -40,6 +55,8 @@ export function GlobalAudioPlayer({
   sleepNotice,
   onSetSleepMinutes,
   onTogglePlay,
+  onPrevTrack,
+  onNextTrack,
   onSeek,
   onChangeRate,
   onClose,
@@ -74,13 +91,30 @@ export function GlobalAudioPlayer({
               )}
             </div>
             <p className="text-xs text-stone-500 dark:text-stone-400 truncate">
-              {audioError || sleepNotice || track.subtitle}
+              {audioError ||
+                sleepNotice ||
+                (activeQueue
+                  ? `قائمة: ${activeQueue.playlistName} (${activeQueue.currentIndex + 1}/${activeQueue.tracks.length}) · ${track.subtitle}`
+                  : track.subtitle)}
             </p>
           </div>
         </div>
 
         {/* Transport & Scrubber */}
-        <div className="flex items-center gap-2.5 w-full lg:flex-1 lg:max-w-xl">
+        <div className="flex items-center gap-2 w-full lg:flex-1 lg:max-w-xl">
+          {activeQueue && onPrevTrack && (
+            <button
+              type="button"
+              disabled={activeQueue.currentIndex <= 0}
+              onClick={onPrevTrack}
+              aria-label="المقطع السابق في القائمة"
+              title="المقطع السابق"
+              className="p-2 rounded-lg text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 disabled:opacity-35"
+            >
+              <SkipForward className="w-4 h-4" />
+            </button>
+          )}
+
           {!track.isLive && (
             <button
               type="button"
@@ -115,6 +149,19 @@ export function GlobalAudioPlayer({
               className="p-2 rounded-lg text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800"
             >
               <RotateCcw className="w-4 h-4" />
+            </button>
+          )}
+
+          {activeQueue && onNextTrack && (
+            <button
+              type="button"
+              disabled={activeQueue.currentIndex >= activeQueue.tracks.length - 1}
+              onClick={onNextTrack}
+              aria-label="المقطع التالي في القائمة"
+              title="المقطع التالي"
+              className="p-2 rounded-lg text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 disabled:opacity-35"
+            >
+              <SkipBack className="w-4 h-4" />
             </button>
           )}
 

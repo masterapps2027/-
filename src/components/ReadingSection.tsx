@@ -4,6 +4,7 @@ import {
   BookOpen,
   ChevronLeft,
   ChevronRight,
+  EyeOff,
   FileText,
   List,
   Search,
@@ -23,6 +24,8 @@ interface ReadingSectionProps {
   jumpTarget: { ayah: number; page: number; nonce: number } | null;
   currentTrack: AudioTrack | null;
   isPlaying: boolean;
+  focusMode: boolean;
+  onToggleFocusMode: () => void;
   onToggleBookmark: (ayah: AyahItem) => void;
   onOpenBookmarks: () => void;
   onOpenTafsirForAyah: (ayahNumber: number) => void;
@@ -62,6 +65,8 @@ export function ReadingSection({
   jumpTarget,
   currentTrack,
   isPlaying,
+  focusMode,
+  onToggleFocusMode,
   onToggleBookmark,
   onOpenBookmarks,
   onOpenTafsirForAyah,
@@ -220,8 +225,8 @@ export function ReadingSection({
         </div>
 
         {/* Reading Controls Toolbar */}
-        <div className="pt-4 border-t border-stone-200/80 dark:border-stone-800/80 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
-          <div className="md:col-span-4 relative">
+        <div className="pt-4 border-t border-stone-200/80 dark:border-stone-800/80 flex flex-wrap items-center justify-between gap-3">
+          <div className="w-full lg:w-64 relative">
             <Search className="w-4 h-4 text-stone-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
@@ -232,7 +237,7 @@ export function ReadingSection({
             />
           </div>
 
-          <div className="md:col-span-5 flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-1 p-1 bg-stone-100 dark:bg-stone-900 rounded-lg border border-stone-200 dark:border-stone-800">
               <button
                 type="button"
@@ -274,7 +279,22 @@ export function ReadingSection({
             </label>
           </div>
 
-          <div className="md:col-span-3 flex items-center justify-end gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onToggleFocusMode}
+              aria-pressed={focusMode}
+              title="إخفاء الترويسة وشريط التنقل تلقائياً عند التمرير للأسفل لتقليل التشتت"
+              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
+                focusMode
+                  ? 'border-emerald-700 bg-emerald-800 text-white hover:bg-emerald-900'
+                  : 'border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-900 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800'
+              }`}
+            >
+              <EyeOff className="w-3.5 h-3.5" />
+              <span>وضع التركيز: {focusMode ? 'مفعل' : 'متوقف'}</span>
+            </button>
+
             <button
               type="button"
               onClick={onOpenBookmarks}

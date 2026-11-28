@@ -4,6 +4,7 @@ import {
   Columns2,
   ExternalLink,
   Headphones,
+  ListPlus,
   Pause,
   Play,
   Search,
@@ -36,6 +37,7 @@ interface TafsirSectionProps {
   isPlaying: boolean;
   onPlayTrack: (track: AudioTrack) => void;
   onTogglePlay: () => void;
+  onAddTrackToPlaylist?: (track: AudioTrack) => void;
 }
 
 function toArabicDigits(num: number): string {
@@ -92,6 +94,7 @@ export function TafsirSection({
   isPlaying,
   onPlayTrack,
   onTogglePlay,
+  onAddTrackToPlaylist,
 }: TafsirSectionProps) {
   const [subTab, setSubTab] = useState<TafsirSubTab>('written');
 
@@ -229,6 +232,30 @@ export function TafsirSection({
 
     onPlayTrack({
       id: trackId,
+      title: ep.title,
+      subtitle: ep.subtitle,
+      url,
+      sourceLabel: 'التفسير المسموع · سورة البقرة',
+      isLive: false,
+    });
+  };
+
+  const handleQueueAudioTafsir = async (ep: AudioTafsirEpisode) => {
+    if (!onAddTrackToPlaylist) return;
+    let url = ep.audioUrl;
+    if (!url && ep.archiveIdentifier) {
+      setResolvingId(ep.id);
+      const resolved = await resolveArchiveAudioUrl(ep.archiveIdentifier);
+      setResolvingId(null);
+      if (!resolved) return;
+      url = resolved;
+      setAudioEpisodes((prev) =>
+        prev.map((item) => (item.id === ep.id ? { ...item, audioUrl: resolved } : item))
+      );
+    }
+    if (!url) return;
+    onAddTrackToPlaylist({
+      id: `pl-tafsir-${ep.id}`,
       title: ep.title,
       subtitle: ep.subtitle,
       url,
@@ -548,30 +575,44 @@ export function TafsirSection({
                         </p>
                       </div>
 
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => handlePlayAudioTafsir(ep)}
-                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                          active && isPlaying
-                            ? 'bg-emerald-800 text-white'
-                            : 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 hover:opacity-90'
-                        }`}
-                      >
-                        {busy ? (
-                          'جارٍ التحميل...'
-                        ) : active && isPlaying ? (
-                          <>
-                            <Pause className="w-3.5 h-3.5" />
-                            إيقاف
-                          </>
-                        ) : (
-                          <>
-                            <Play className="w-3.5 h-3.5" />
-                            استماع
-                          </>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {onAddTrackToPlaylist && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => handleQueueAudioTafsir(ep)}
+                            aria-label={`إضافة ${ep.title} إلى قائمة تشغيل`}
+                            title="إضافة لقائمة تشغيل"
+                            className="p-2 rounded-lg border border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 hover:text-emerald-800 dark:hover:text-emerald-400 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors"
+                          >
+                            <ListPlus className="w-4 h-4" />
+                          </button>
                         )}
-                      </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handlePlayAudioTafsir(ep)}
+                          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                            active && isPlaying
+                              ? 'bg-emerald-800 text-white'
+                              : 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 hover:opacity-90'
+                          }`}
+                        >
+                          {busy ? (
+                            'جارٍ التحميل...'
+                          ) : active && isPlaying ? (
+                            <>
+                              <Pause className="w-3.5 h-3.5" />
+                              إيقاف
+                            </>
+                          ) : (
+                            <>
+                              <Play className="w-3.5 h-3.5" />
+                              استماع
+                            </>
+                          )}
+                        </button>
+                      </div>
                     </div>
                   );
                 })}
