@@ -18,11 +18,13 @@ import {
   AyahItem,
   FavoriteReading,
   UserPlaylist,
+  WallpaperIntervalMode,
 } from './types';
 import {
   CAIRO_QURAN_RADIO_STREAMS,
   CURATED_WALLPAPERS,
   FEATURED_EGYPTIAN_RECITERS,
+  WALLPAPER_INTERVAL_OPTIONS,
 } from './data/encyclopediaData';
 import { HadithCarousel } from './components/HadithCarousel';
 import { ReadingSection } from './components/ReadingSection';
@@ -113,24 +115,91 @@ export default function App() {
     localStorage.setItem('baqarah_theme', darkMode ? 'dark' : 'light');
   }, [darkMode]);
 
-  // Wallpaper State (Curated + Custom Device Upload)
+  // Wallpaper State (Curated + Custom Device Upload + Periodic Auto-Rotation)
   const [wallpaperId, setWallpaperId] = useState<string>(() => {
     return localStorage.getItem('baqarah_wallpaper_id') || 'madinah';
+  });
+  const [wallpaperInterval, setWallpaperInterval] = useState<WallpaperIntervalMode>(() => {
+    const saved = localStorage.getItem('baqarah_wallpaper_interval') as WallpaperIntervalMode | null;
+    if (saved && WALLPAPER_INTERVAL_OPTIONS.some((o) => o.id === saved)) {
+      return saved;
+    }
+    return 'manual';
   });
   const [customWallpaper, setCustomWallpaper] = useState<string | null>(() => {
     return localStorage.getItem('baqarah_custom_wallpaper');
   });
   const [wallpaperModalOpen, setWallpaperModalOpen] = useState(false);
 
+  const rotatableWallpaperIds = useMemo(() => {
+    const ids = CURATED_WALLPAPERS.filter((w) => w.src !== null).map((w) => w.id);
+    if (customWallpaper) ids.push('custom');
+    return ids;
+  }, [customWallpaper]);
+
   const activeWallpaperSrc = useMemo(() => {
     if (wallpaperId === 'custom' && customWallpaper) return customWallpaper;
     return CURATED_WALLPAPERS.find((w) => w.id === wallpaperId)?.src ?? null;
   }, [wallpaperId, customWallpaper]);
 
-  const handleSelectWallpaper = (id: string) => {
+  const handleSelectWallpaper = useCallback((id: string) => {
     setWallpaperId(id);
     localStorage.setItem('baqarah_wallpaper_id', id);
-  };
+    localStorage.setItem('baqarah_wallpaper_last_ts', String(Date.now()));
+  }, []);
+
+  const handleRotateWallpaperNow = useCallback(() => {
+    if (rotatableWallpaperIds.length === 0) return;
+    setWallpaperId((prev) => {
+      const idx = rotatableWallpaperIds.indexOf(prev);
+      const next = rotatableWallpaperIds[(idx + 1) % rotatableWallpaperIds.length];
+      localStorage.setItem('baqarah_wallpaper_id', next);
+      localStorage.setItem('baqarah_wallpaper_last_ts', String(Date.now()));
+      return next;
+    });
+  }, [rotatableWallpaperIds]);
+
+  const handleChangeWallpaperInterval = useCallback(
+    (mode: WallpaperIntervalMode) => {
+      setWallpaperInterval(mode);
+      localStorage.setItem('baqarah_wallpaper_interval', mode);
+      localStorage.setItem('baqarah_wallpaper_last_ts', String(Date.now()));
+      if (mode !== 'manual' && wallpaperId === 'none' && rotatableWallpaperIds.length > 0) {
+        const firstId = rotatableWallpaperIds[0];
+        setWallpaperId(firstId);
+        localStorage.setItem('baqarah_wallpaper_id', firstId);
+      }
+    },
+    [wallpaperId, rotatableWallpaperIds]
+  );
+
+  useEffect(() => {
+    localStorage.setItem('baqarah_wallpaper_interval', wallpaperInterval);
+    const option = WALLPAPER_INTERVAL_OPTIONS.find((o) => o.id === wallpaperInterval);
+    if (!option?.ms || rotatableWallpaperIds.length === 0) return;
+
+    const checkAndRotate = () => {
+      const lastTs = Number(localStorage.getItem('baqarah_wallpaper_last_ts') || 0);
+      const nowMs = Date.now();
+      if (!lastTs) {
+        localStorage.setItem('baqarah_wallpaper_last_ts', String(nowMs));
+        return;
+      }
+      if (nowMs - lastTs >= option.ms!) {
+        setWallpaperId((prev) => {
+          const idx = rotatableWallpaperIds.indexOf(prev);
+          const next = rotatableWallpaperIds[(idx + 1) % rotatableWallpaperIds.length];
+          localStorage.setItem('baqarah_wallpaper_id', next);
+          return next;
+        });
+        localStorage.setItem('baqarah_wallpaper_last_ts', String(nowMs));
+      }
+    };
+
+    checkAndRotate();
+    const timer = window.setInterval(checkAndRotate, 10000);
+    return () => window.clearInterval(timer);
+  }, [wallpaperInterval, rotatableWallpaperIds]);
 
   const handleUploadCustomWallpaper = (dataUrl: string) => {
     try {
@@ -141,6 +210,7 @@ export default function App() {
     }
     setCustomWallpaper(dataUrl);
     setWallpaperId('custom');
+    localStorage.setItem('baqarah_wallpaper_last_ts', String(Date.now()));
   };
 
   const handleClearCustomWallpaper = () => {
@@ -1127,13 +1197,16 @@ export default function App() {
         onCreatePlaylistWithTrack={handleCreatePlaylistWithTrack}
       />
 
-      {/* Wallpaper Picker & Device Upload Modal */}
+      {/* Wallpaper Picker, Auto-Rotation & Device Upload Modal */}
       <WallpaperModal
         isOpen={wallpaperModalOpen}
         onClose={() => setWallpaperModalOpen(false)}
         activeWallpaperId={wallpaperId}
+        wallpaperInterval={wallpaperInterval}
         customWallpaperUrl={customWallpaper}
         onSelectWallpaper={handleSelectWallpaper}
+        onChangeWallpaperInterval={handleChangeWallpaperInterval}
+        onRotateWallpaperNow={handleRotateWallpaperNow}
         onUploadCustomWallpaper={handleUploadCustomWallpaper}
         onClearCustomWallpaper={handleClearCustomWallpaper}
       />

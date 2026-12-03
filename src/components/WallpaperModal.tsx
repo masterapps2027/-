@@ -1,13 +1,28 @@
 import { ChangeEvent, useRef, useState } from 'react';
-import { Image as ImageIcon, Trash2, Upload, X, Check } from 'lucide-react';
-import { CURATED_WALLPAPERS } from '../data/encyclopediaData';
+import {
+  Check,
+  Clock,
+  Image as ImageIcon,
+  RefreshCw,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
+import {
+  CURATED_WALLPAPERS,
+  WALLPAPER_INTERVAL_OPTIONS,
+} from '../data/encyclopediaData';
+import { WallpaperIntervalMode } from '../types';
 
 interface WallpaperModalProps {
   isOpen: boolean;
   onClose: () => void;
   activeWallpaperId: string;
+  wallpaperInterval: WallpaperIntervalMode;
   customWallpaperUrl: string | null;
   onSelectWallpaper: (id: string) => void;
+  onChangeWallpaperInterval: (mode: WallpaperIntervalMode) => void;
+  onRotateWallpaperNow: () => void;
   onUploadCustomWallpaper: (dataUrl: string) => void;
   onClearCustomWallpaper: () => void;
 }
@@ -43,8 +58,11 @@ export function WallpaperModal({
   isOpen,
   onClose,
   activeWallpaperId,
+  wallpaperInterval,
   customWallpaperUrl,
   onSelectWallpaper,
+  onChangeWallpaperInterval,
+  onRotateWallpaperNow,
   onUploadCustomWallpaper,
   onClearCustomWallpaper,
 }: WallpaperModalProps) {
@@ -80,15 +98,19 @@ export function WallpaperModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="wallpaper-modal-title"
+      onClick={onClose}
     >
-      <div className="w-full max-w-2xl rounded-xl border border-stone-200 dark:border-stone-800 bg-[#FAF7F2] dark:bg-[#141917] text-stone-900 dark:text-stone-100 shadow-2xl overflow-hidden">
+      <div
+        className="w-full max-w-3xl rounded-xl border border-stone-200 dark:border-stone-800 bg-[#FAF7F2] dark:bg-[#141917] text-stone-900 dark:text-stone-100 shadow-2xl overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="flex items-center justify-between px-6 py-4 border-b border-stone-200 dark:border-stone-800">
           <div>
             <h2 id="wallpaper-modal-title" className="text-lg font-bold">
               خلفيات الموسوعة
             </h2>
-            <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-              اختر خلفية هادئة للقراءة والتلاوة أو ارفع صورة من جهازك
+            <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 tabular-nums">
+              {CURATED_WALLPAPERS.length - 1} خلفية منتقاة · إمكانية التبديل التلقائي أو رفع صورة من جهازك
             </p>
           </div>
           <button
@@ -101,8 +123,47 @@ export function WallpaperModal({
           </button>
         </div>
 
-        <div className="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div className="p-6 space-y-5 max-h-[78vh] overflow-y-auto">
+          {/* Auto-Rotation Control Strip */}
+          <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white/80 dark:bg-stone-900/60 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <p className="text-sm font-semibold text-stone-900 dark:text-stone-100 flex items-center gap-1.5">
+                <Clock className="w-4 h-4 text-emerald-800 dark:text-emerald-400" />
+                <span>التبديل التلقائي للخلفيات</span>
+              </p>
+              <p className="text-xs text-stone-500 dark:text-stone-400">
+                اختر مدة زمنية لتتبدل الخلفيات تلقائياً بين جميع الصور المتاحة
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                aria-label="مؤقت تغيير الخلفيات تلقائياً"
+                value={wallpaperInterval}
+                onChange={(e) =>
+                  onChangeWallpaperInterval(e.target.value as WallpaperIntervalMode)
+                }
+                className="px-3 py-2 text-xs sm:text-sm rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100"
+              >
+                {WALLPAPER_INTERVAL_OPTIONS.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+
+              <button
+                type="button"
+                onClick={onRotateWallpaperNow}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border border-stone-300 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 transition-colors whitespace-nowrap shrink-0"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>تبديل الخلفية الآن</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
             {CURATED_WALLPAPERS.map((wp) => {
               const selected = activeWallpaperId === wp.id;
               return (
@@ -137,7 +198,7 @@ export function WallpaperModal({
                     )}
                   </div>
                   <div className="mt-2.5 flex items-center justify-between px-1">
-                    <span className="text-sm font-medium">{wp.label}</span>
+                    <span className="text-xs sm:text-sm font-medium truncate">{wp.label}</span>
                   </div>
                 </button>
               );
@@ -171,7 +232,7 @@ export function WallpaperModal({
                   </div>
                 </button>
                 <div className="mt-2.5 flex items-center justify-between px-1">
-                  <span className="text-sm font-medium">صورتك المرفوعة</span>
+                  <span className="text-xs sm:text-sm font-medium">صورتك المرفوعة</span>
                   <button
                     type="button"
                     onClick={onClearCustomWallpaper}

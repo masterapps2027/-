@@ -7,6 +7,7 @@ import {
   TafsirBookKey,
   VideoEntry,
   VideoTafsirScholarId,
+  WallpaperIntervalMode,
   WallpaperOption,
 } from '../types';
 
@@ -23,6 +24,20 @@ export const HADITH_INTERVAL_OPTIONS: Array<{
   { id: '12h', label: 'مرتين في اليوم', ms: 12 * 60 * 60 * 1000 },
   { id: '24h', label: 'مرة في اليوم', ms: 24 * 60 * 60 * 1000 },
   { id: 'manual', label: 'تغيير يدوي', ms: null },
+];
+
+export const WALLPAPER_INTERVAL_OPTIONS: Array<{
+  id: WallpaperIntervalMode;
+  label: string;
+  ms: number | null;
+}> = [
+  { id: 'manual', label: 'تغيير يدوي', ms: null },
+  { id: '1m', label: 'كل دقيقة', ms: 60 * 1000 },
+  { id: '5m', label: 'كل ٥ دقائق', ms: 5 * 60 * 1000 },
+  { id: '15m', label: 'كل ربع ساعة', ms: 15 * 60 * 1000 },
+  { id: '1h', label: 'كل ساعة', ms: 60 * 60 * 1000 },
+  { id: '4h', label: 'كل ٤ ساعات', ms: 4 * 60 * 60 * 1000 },
+  { id: '24h', label: 'مرة في اليوم', ms: 24 * 60 * 60 * 1000 },
 ];
 
 export const SURAH_BAQARAH_HADITHS: SurahHadith[] = [
@@ -140,6 +155,28 @@ export const FEATURED_EGYPTIAN_RECITERS: ReciterEntry[] = [
         riwayahTag: 'مرتل · حفص',
       },
       {
+        id: 1186,
+        name: 'المصحف المرتل بقصر المنفصل — تسجيل الإذاعة المصرية (حفص)',
+        server: 'https://archive.org/download/quran---recited--by-alhosari-morattal-radio-recording-qsr-almonfasel-128kb/',
+        surahUrl:
+          'https://archive.org/download/quran---recited--by-alhosari-morattal-radio-recording-qsr-almonfasel-128kb/002.mp3',
+        riwayahTag: 'قصر المنفصل · الإذاعة',
+      },
+      {
+        id: 1187,
+        name: 'المصحف المرتل بقصر المنفصل — تسجيل شركة صوت القاهرة (حفص)',
+        server: 'https://archive.org/download/rabieaa46794679469/',
+        surahUrl: 'https://archive.org/download/rabieaa46794679469/002.mp3',
+        riwayahTag: 'قصر المنفصل · صوت القاهرة',
+      },
+      {
+        id: 1188,
+        name: 'المصحف المرتل بقصر المنفصل — تسجيل الحدر (حفص)',
+        server: 'https://archive.org/download/002_20zzz220603/',
+        surahUrl: 'https://archive.org/download/002_20zzz220603/002.mp3',
+        riwayahTag: 'قصر المنفصل · حدر',
+      },
+      {
         id: 1182,
         name: 'المصحف المجود — تسجيل الإذاعة المصرية (حفص)',
         server: 'https://cdn.mp3quran.net/audio/mahmoud-husary/r2/',
@@ -216,6 +253,46 @@ export const FEATURED_EGYPTIAN_RECITERS: ReciterEntry[] = [
         name: 'المصحف المرتل — تسجيل الإذاعة المصرية (حفص)',
         server: 'https://cdn.mp3quran.net/audio/mahmoud-banna/r1/',
         surahUrl: 'https://cdn.mp3quran.net/audio/mahmoud-banna/r1/002.mp3',
+        riwayahTag: 'مرتل · حفص',
+      },
+    ],
+  },
+];
+
+export const FEATURED_ADDITIONAL_RECITERS: ReciterEntry[] = [
+  {
+    id: 'w2q-yahya-tahir',
+    name: 'الشيخ محمد يحيى الطاهر',
+    isEgyptianRadio: false,
+    eraNote: 'المصحف المرتل — تسجيلات موقع طريق القرآن',
+    moshaf: [
+      {
+        id: 9201,
+        name: 'المصحف المرتل برواية حفص عن عاصم — طريق القرآن',
+        server: 'https://media.way2quran.com/mohammed-yahya-tahir/hafs-an-asim/',
+        surahUrl: 'https://media.way2quran.com/mohammed-yahya-tahir/hafs-an-asim/002.mp3',
+        riwayahTag: 'مرتل · حفص',
+      },
+      {
+        id: 9202,
+        name: 'المصحف المرتل برواية قالون عن نافع',
+        server: 'https://archive.org/download/muhammad-yahya-ahmad-tahir_Qaloun/',
+        surahUrl: 'https://archive.org/download/muhammad-yahya-ahmad-tahir_Qaloun/002.mp3',
+        riwayahTag: 'مرتل · قالون',
+      },
+    ],
+  },
+  {
+    id: 'w2q-turki-almarri',
+    name: 'الشيخ تركي بن عبيد المري',
+    isEgyptianRadio: false,
+    eraNote: 'المصحف المرتل — تسجيلات موقع طريق القرآن',
+    moshaf: [
+      {
+        id: 9203,
+        name: 'المصحف المرتل برواية حفص عن عاصم — طريق القرآن',
+        server: 'https://media.way2quran.com/turki-obaid-al-marri/hafs-an-asim/',
+        surahUrl: 'https://media.way2quran.com/turki-obaid-al-marri/hafs-an-asim/002.mp3',
         riwayahTag: 'مرتل · حفص',
       },
     ],
@@ -729,5 +806,41 @@ export const CURATED_WALLPAPERS: WallpaperOption[] = [
     label: 'هلال الغسق في الصحراء',
     src: '/src/assets/images/bg_desert_dusk_1795776140230.jpg',
     themeHint: 'dark',
+  },
+  {
+    id: 'alhambra_fountain',
+    label: 'بهو المرايا والأقواس الأندلسية',
+    src: '/src/assets/images/bg_alhambra_fountain_1796339347004.jpg',
+    themeHint: 'both',
+  },
+  {
+    id: 'samarkand_tilework',
+    label: 'فسيفساء سمرقند الزرقاء',
+    src: '/src/assets/images/bg_samarkand_tilework_1796339346596.jpg',
+    themeHint: 'both',
+  },
+  {
+    id: 'fajr_palms',
+    label: 'نخيل المدينة في ضياء الفجر',
+    src: '/src/assets/images/bg_fajr_palms_1796339347463.jpg',
+    themeHint: 'light',
+  },
+  {
+    id: 'mashrabiya_study',
+    label: 'نور المشربية ومقعد التلاوة',
+    src: '/src/assets/images/bg_mashrabiya_study_1796339347098.jpg',
+    themeHint: 'both',
+  },
+  {
+    id: 'hijaz_dawn_hills',
+    label: 'جبال الحجاز عند السحر',
+    src: '/src/assets/images/bg_hijaz_dawn_hills_1796339347530.jpg',
+    themeHint: 'both',
+  },
+  {
+    id: 'limestone_courtyard',
+    label: 'الصحن الحجري والفسقية الهادئة',
+    src: '/src/assets/images/bg_limestone_courtyard_1796339348124.jpg',
+    themeHint: 'light',
   },
 ];

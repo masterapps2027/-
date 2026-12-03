@@ -12,7 +12,10 @@ import {
 } from 'lucide-react';
 import { AudioTrack, FavoriteReading, ReciterEntry } from '../types';
 import { fetchBaqarahReciters } from '../services/quranApi';
-import { FEATURED_EGYPTIAN_RECITERS } from '../data/encyclopediaData';
+import {
+  FEATURED_ADDITIONAL_RECITERS,
+  FEATURED_EGYPTIAN_RECITERS,
+} from '../data/encyclopediaData';
 
 interface ListeningSectionProps {
   currentTrack: AudioTrack | null;
@@ -55,7 +58,10 @@ export function ListeningSection({
   onToggleCairoRadio,
   isCairoRadioActive,
 }: ListeningSectionProps) {
-  const [reciters, setReciters] = useState<ReciterEntry[]>(FEATURED_EGYPTIAN_RECITERS);
+  const [reciters, setReciters] = useState<ReciterEntry[]>([
+    ...FEATURED_EGYPTIAN_RECITERS,
+    ...FEATURED_ADDITIONAL_RECITERS,
+  ]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [filterStyle, setFilterStyle] = useState<FilterStyle>('all');
@@ -532,7 +538,7 @@ export function ListeningSection({
                 </div>
 
                 <div className="space-y-1.5 pt-2 border-t border-stone-200/60 dark:border-stone-800/60">
-                  {reciter.moshaf.slice(0, 3).map((m) => {
+                  {reciter.moshaf.map((m) => {
                     const readingId = `${reciter.id}-${m.id}`;
                     const trackId = `rec-${readingId}`;
                     const active = currentTrack?.id === trackId;

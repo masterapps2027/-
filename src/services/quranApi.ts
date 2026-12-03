@@ -7,7 +7,11 @@ import {
   TafsirAyahEntry,
   TafsirBookKey,
 } from '../types';
-import { FEATURED_EGYPTIAN_RECITERS, TAFSIR_BOOKS_META } from '../data/encyclopediaData';
+import {
+  FEATURED_ADDITIONAL_RECITERS,
+  FEATURED_EGYPTIAN_RECITERS,
+  TAFSIR_BOOKS_META,
+} from '../data/encyclopediaData';
 
 const surahCache: Partial<Record<Riwayah, AyahItem[]>> = {};
 const tafsirCache: Partial<Record<TafsirBookKey, TafsirAyahEntry[]>> = {};
@@ -156,11 +160,15 @@ export async function fetchBaqarahReciters(): Promise<ReciterEntry[]> {
       })
       .filter((x): x is ReciterEntry => x !== null && !egyptianFeaturedIds.has(Number(x.id)));
 
-    const combined = [...FEATURED_EGYPTIAN_RECITERS, ...mapped];
+    const combined = [
+      ...FEATURED_EGYPTIAN_RECITERS,
+      ...FEATURED_ADDITIONAL_RECITERS,
+      ...mapped,
+    ];
     recitersCache = combined;
     return combined;
   } catch {
-    return FEATURED_EGYPTIAN_RECITERS;
+    return [...FEATURED_EGYPTIAN_RECITERS, ...FEATURED_ADDITIONAL_RECITERS];
   }
 }
 

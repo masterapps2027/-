@@ -6,6 +6,8 @@ export type TafsirSubTab = 'written' | 'audio' | 'video';
 
 export type HadithIntervalMode = '15m' | '1h' | '4h' | '12h' | '24h' | 'manual';
 
+export type WallpaperIntervalMode = 'manual' | '1m' | '5m' | '15m' | '1h' | '4h' | '24h';
+
 export type AudioTafsirScholarId = 'shaarawy' | 'uthaymeen' | 'suhaimi' | 'faqihi';
 
 export type VideoTafsirScholarId =
