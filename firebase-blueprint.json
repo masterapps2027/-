@@ -1,0 +1,175 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account record owning saved library items.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "User display name shown in the signed-in menu."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the user record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the user record was last updated."
+        }
+      },
+      "required": ["ownerId", "displayName", "createdAt", "updatedAt"]
+    },
+    "FavoriteReadingItem": {
+      "title": "FavoriteReadingItem",
+      "description": "A specific Surah Al-Baqarah recitation starred by the user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "readingId": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Identifier of the specific moshaf recording."
+        },
+        "reciterName": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Name of the reciter."
+        },
+        "moshafName": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Name of the mushaf recording."
+        },
+        "riwayahTag": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Recitation style and narration tag."
+        },
+        "surahUrl": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "HTTPS audio stream URL for Surah Al-Baqarah."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when starred."
+        }
+      },
+      "required": ["ownerId", "readingId", "reciterName", "moshafName", "riwayahTag", "surahUrl", "createdAt"]
+    },
+    "AyahBookmarkItem": {
+      "title": "AyahBookmarkItem",
+      "description": "A bookmarked ayah from Surah Al-Baqarah with an optional personal note.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "ayah": {
+          "type": "integer",
+          "description": "Ayah number inside Surah Al-Baqarah (1..286)."
+        },
+        "page": {
+          "type": "integer",
+          "description": "Medina Mushaf page number (2..49)."
+        },
+        "textPreview": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Arabic verse text preview."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional personal reflection or memorization note."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when bookmarked."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": ["ownerId", "ayah", "page", "textPreview", "note", "createdAt", "updatedAt"]
+    },
+    "UserPlaylistItem": {
+      "title": "UserPlaylistItem",
+      "description": "A user-created sequential audio playlist of Surah Al-Baqarah recitations or tafsir lessons.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "playlistId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Stable identifier for the playlist."
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 150,
+          "description": "Playlist title."
+        },
+        "tracks": {
+          "type": "array",
+          "description": "Bounded ordered list (max 100) of AudioTrack objects."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last modified."
+        }
+      },
+      "required": ["ownerId", "playlistId", "name", "tracks", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private user account root document owned by the signed-in Google user."
+    },
+    "/users/{userId}/favoriteReadings/{readingDocId}": {
+      "schema": {
+        "$ref": "#/entities/FavoriteReadingItem"
+      },
+      "description": "User-specific starred recitations of Surah Al-Baqarah."
+    },
+    "/users/{userId}/bookmarks/{bookmarkId}": {
+      "schema": {
+        "$ref": "#/entities/AyahBookmarkItem"
+      },
+      "description": "User-specific bookmarked verses of Surah Al-Baqarah."
+    },
+    "/users/{userId}/playlists/{playlistId}": {
+      "schema": {
+        "$ref": "#/entities/UserPlaylistItem"
+      },
+      "description": "User-specific custom audio playlists for Surah Al-Baqarah recitations and lessons."
+    }
+  }
+}

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronDown,
+  Cloud,
   Image as ImageIcon,
   ListMusic,
+  LogOut,
   Moon,
   Radio,
   Star,
@@ -26,6 +28,23 @@ import {
   FEATURED_EGYPTIAN_RECITERS,
   WALLPAPER_INTERVAL_OPTIONS,
 } from './data/encyclopediaData';
+import {
+  auth,
+  googleProvider,
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut,
+  User,
+} from './firebase';
+import {
+  deleteBookmarkFromCloud,
+  deleteFavoriteReadingFromCloud,
+  deletePlaylistFromCloud,
+  loadAndSyncUserLibrary,
+  saveBookmarkToCloud,
+  saveFavoriteReadingToCloud,
+  savePlaylistToCloud,
+} from './services/cloudSync';
 import { HadithCarousel } from './components/HadithCarousel';
 import { ReadingSection } from './components/ReadingSection';
 import { ListeningSection } from './components/ListeningSection';
@@ -73,6 +92,15 @@ const NAV_SECTIONS: Array<{ id: ActiveSection; label: string }> = [
 ];
 
 export default function App() {
+  const [fatalError, setFatalError] = useState<Error | null>(null);
+  if (fatalError) throw fatalError;
+
+  const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [cloudSyncing, setCloudSyncing] = useState(false);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
+
   const [activeSection, setActiveSection] = useState<ActiveSection>('home');
   const [visitedSections, setVisitedSections] = useState<Set<ActiveSection>>(
     () => new Set(['home'])
@@ -268,6 +296,12 @@ export default function App() {
     nonce: number;
   } | null>(null);
 
+  const bookmarksRef = useRef(bookmarks);
+  bookmarksRef.current = bookmarks;
+
+  const favoriteReadingsRef = useRef(favoriteReadings);
+  favoriteReadingsRef.current = favoriteReadings;
+
   useEffect(() => {
     try {
       localStorage.setItem('baqarah_bookmarks_v2', JSON.stringify(bookmarks));
@@ -284,45 +318,100 @@ export default function App() {
     }
   }, [favoriteReadings]);
 
-  const handleToggleFavoriteReading = useCallback((reading: FavoriteReading) => {
-    setFavoriteReadings((prev) => {
-      const exists = prev.some((r) => r.id === reading.id);
-      if (exists) return prev.filter((r) => r.id !== reading.id);
-      return [reading, ...prev];
-    });
+  const runCloudMutation = useCallback((task: () => Promise<void>) => {
+    setCloudSyncing(true);
+    task()
+      .catch((err) => {
+        if (err instanceof Error && err.message.startsWith('{')) {
+          setFatalError(err);
+        } else {
+          setAuthNotice('تعذر حفظ آخر تعديل سحابياً، وسيظل محفوظاً محلياً على جهازك.');
+        }
+      })
+      .finally(() => {
+        setCloudSyncing(false);
+      });
   }, []);
 
-  const handleRemoveFavoriteReading = useCallback((id: string) => {
-    setFavoriteReadings((prev) => prev.filter((r) => r.id !== id));
-  }, []);
-
-  const handleToggleBookmark = useCallback((ayah: AyahItem) => {
-    setBookmarks((prev) => {
-      const exists = prev.some((b) => b.ayah === ayah.numberInSurah);
-      if (exists) {
-        return prev.filter((b) => b.ayah !== ayah.numberInSurah);
+  const handleToggleFavoriteReading = useCallback(
+    (reading: FavoriteReading) => {
+      const exists = favoriteReadingsRef.current.some((r) => r.id === reading.id);
+      setFavoriteReadings((prev) =>
+        exists ? prev.filter((r) => r.id !== reading.id) : [reading, ...prev]
+      );
+      if (user?.uid) {
+        const uid = user.uid;
+        runCloudMutation(() =>
+          exists
+            ? deleteFavoriteReadingFromCloud(uid, reading.id)
+            : saveFavoriteReadingToCloud(uid, reading)
+        );
       }
-      return [
-        ...prev,
-        {
-          ayah: ayah.numberInSurah,
-          page: ayah.page,
-          textPreview: ayah.text,
-          createdAt: Date.now(),
-        },
-      ];
-    });
-  }, []);
+    },
+    [user?.uid, runCloudMutation]
+  );
 
-  const handleRemoveBookmark = useCallback((ayahNumber: number) => {
-    setBookmarks((prev) => prev.filter((b) => b.ayah !== ayahNumber));
-  }, []);
+  const handleRemoveFavoriteReading = useCallback(
+    (id: string) => {
+      setFavoriteReadings((prev) => prev.filter((r) => r.id !== id));
+      if (user?.uid) {
+        const uid = user.uid;
+        runCloudMutation(() => deleteFavoriteReadingFromCloud(uid, id));
+      }
+    },
+    [user?.uid, runCloudMutation]
+  );
 
-  const handleUpdateBookmarkNote = useCallback((ayahNumber: number, note: string) => {
-    setBookmarks((prev) =>
-      prev.map((b) => (b.ayah === ayahNumber ? { ...b, note } : b))
-    );
-  }, []);
+  const handleToggleBookmark = useCallback(
+    (ayah: AyahItem) => {
+      const exists = bookmarksRef.current.some((b) => b.ayah === ayah.numberInSurah);
+      const newBookmark: AyahBookmark = {
+        ayah: ayah.numberInSurah,
+        page: ayah.page,
+        textPreview: ayah.text,
+        createdAt: Date.now(),
+      };
+      setBookmarks((prev) =>
+        exists
+          ? prev.filter((b) => b.ayah !== ayah.numberInSurah)
+          : [...prev, newBookmark]
+      );
+      if (user?.uid) {
+        const uid = user.uid;
+        runCloudMutation(() =>
+          exists
+            ? deleteBookmarkFromCloud(uid, ayah.numberInSurah)
+            : saveBookmarkToCloud(uid, newBookmark)
+        );
+      }
+    },
+    [user?.uid, runCloudMutation]
+  );
+
+  const handleRemoveBookmark = useCallback(
+    (ayahNumber: number) => {
+      setBookmarks((prev) => prev.filter((b) => b.ayah !== ayahNumber));
+      if (user?.uid) {
+        const uid = user.uid;
+        runCloudMutation(() => deleteBookmarkFromCloud(uid, ayahNumber));
+      }
+    },
+    [user?.uid, runCloudMutation]
+  );
+
+  const handleUpdateBookmarkNote = useCallback(
+    (ayahNumber: number, note: string) => {
+      const existingBm = bookmarksRef.current.find((b) => b.ayah === ayahNumber);
+      setBookmarks((prev) =>
+        prev.map((b) => (b.ayah === ayahNumber ? { ...b, note } : b))
+      );
+      if (user?.uid && existingBm) {
+        const uid = user.uid;
+        runCloudMutation(() => saveBookmarkToCloud(uid, { ...existingBm, note }));
+      }
+    },
+    [user?.uid, runCloudMutation]
+  );
 
   const handleGoToBookmark = useCallback(
     (bm: AyahBookmark) => {
@@ -354,6 +443,9 @@ export default function App() {
       return buildInitialPlaylists();
     }
   });
+  const playlistsRef = useRef(playlists);
+  playlistsRef.current = playlists;
+
   const [playlistsDrawerOpen, setPlaylistsDrawerOpen] = useState(false);
   const [trackForPlaylistModal, setTrackForPlaylistModal] = useState<AudioTrack | null>(null);
   const [activeQueue, setActiveQueue] = useState<ActiveAudioQueue | null>(null);
@@ -370,77 +462,181 @@ export default function App() {
     }
   }, [playlists]);
 
-  const handleCreatePlaylist = useCallback((name: string) => {
-    const newPl: UserPlaylist = {
-      id: `pl-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      name,
-      tracks: [],
-      createdAt: Date.now(),
-    };
-    setPlaylists((prev) => [newPl, ...prev]);
+  // Firebase Auth listener & automatic cloud hydration
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
+      setUser(nextUser);
+      setAuthReady(true);
+
+      if (!nextUser) {
+        setCloudSyncing(false);
+        return;
+      }
+
+      setCloudSyncing(true);
+      setAuthNotice(null);
+      try {
+        const merged = await loadAndSyncUserLibrary(nextUser, {
+          favoriteReadings: favoriteReadingsRef.current,
+          bookmarks: bookmarksRef.current,
+          playlists: playlistsRef.current,
+        });
+        setFavoriteReadings(merged.favoriteReadings);
+        setBookmarks(merged.bookmarks);
+        setPlaylists(merged.playlists);
+      } catch (err) {
+        if (err instanceof Error && err.message.startsWith('{')) {
+          setFatalError(err);
+        } else {
+          setAuthNotice('تم تسجيل الدخول، ولكن تعذر جلب البيانات السحابية حالياً.');
+        }
+      } finally {
+        setCloudSyncing(false);
+      }
+    });
+
+    return () => unsubscribe();
   }, []);
 
-  const handleCreatePlaylistWithTrack = useCallback((name: string, track: AudioTrack) => {
-    const newPl: UserPlaylist = {
-      id: `pl-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      name,
-      tracks: [track],
-      createdAt: Date.now(),
-    };
-    setPlaylists((prev) => [newPl, ...prev]);
+  const handleGoogleSignIn = useCallback(async () => {
+    setAuthNotice(null);
+    setAuthBusy(true);
+    try {
+      await signInWithPopup(auth, googleProvider);
+    } catch (err) {
+      const code = (err as { code?: string })?.code;
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        setAuthNotice('تم إلغاء نافذة تسجيل الدخول.');
+      } else if (code === 'auth/popup-blocked') {
+        setAuthNotice('منع المتصفح نافذة تسجيل الدخول؛ يرجى السماح بالنوافذ المنبثقة ثم المحاولة.');
+      } else {
+        setAuthNotice('تعذر إتمام تسجيل الدخول بحساب Google حالياً.');
+      }
+    } finally {
+      setAuthBusy(false);
+    }
   }, []);
 
-  const handleToggleTrackInPlaylist = useCallback((playlistId: string, track: AudioTrack) => {
-    setPlaylists((prev) =>
-      prev.map((pl) => {
-        if (pl.id !== playlistId) return pl;
-        const exists = pl.tracks.some((t) => t.id === track.id || t.url === track.url);
-        return {
-          ...pl,
-          tracks: exists
-            ? pl.tracks.filter((t) => t.id !== track.id && t.url !== track.url)
-            : [...pl.tracks, track],
-        };
-      })
-    );
+  const handleGoogleSignOut = useCallback(async () => {
+    setAuthNotice(null);
+    try {
+      await signOut(auth);
+    } catch {
+      setAuthNotice('تعذر تسجيل الخروج حالياً.');
+    }
   }, []);
 
-  const handleRenamePlaylist = useCallback((id: string, name: string) => {
-    setPlaylists((prev) => prev.map((pl) => (pl.id === id ? { ...pl, name } : pl)));
-    setActiveQueue((q) => (q && q.playlistId === id ? { ...q, playlistName: name } : q));
-  }, []);
+  const handleCreatePlaylist = useCallback(
+    (name: string) => {
+      const newPl: UserPlaylist = {
+        id: `pl-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        name,
+        tracks: [],
+        createdAt: Date.now(),
+      };
+      setPlaylists((prev) => [newPl, ...prev]);
+      if (user?.uid) {
+        const uid = user.uid;
+        runCloudMutation(() => savePlaylistToCloud(uid, newPl));
+      }
+    },
+    [user?.uid, runCloudMutation]
+  );
 
-  const handleDeletePlaylist = useCallback((id: string) => {
-    setPlaylists((prev) => prev.filter((pl) => pl.id !== id));
-    setActiveQueue((q) => (q && q.playlistId === id ? null : q));
-  }, []);
+  const handleCreatePlaylistWithTrack = useCallback(
+    (name: string, track: AudioTrack) => {
+      const newPl: UserPlaylist = {
+        id: `pl-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        name,
+        tracks: [track],
+        createdAt: Date.now(),
+      };
+      setPlaylists((prev) => [newPl, ...prev]);
+      if (user?.uid) {
+        const uid = user.uid;
+        runCloudMutation(() => savePlaylistToCloud(uid, newPl));
+      }
+    },
+    [user?.uid, runCloudMutation]
+  );
 
-  const handleRemoveTrackFromPlaylist = useCallback((playlistId: string, trackIndex: number) => {
-    setPlaylists((prev) =>
-      prev.map((pl) => {
-        if (pl.id !== playlistId) return pl;
-        return {
-          ...pl,
-          tracks: pl.tracks.filter((_, idx) => idx !== trackIndex),
-        };
-      })
-    );
-  }, []);
+  const handleToggleTrackInPlaylist = useCallback(
+    (playlistId: string, track: AudioTrack) => {
+      const target = playlistsRef.current.find((pl) => pl.id === playlistId);
+      if (!target) return;
+      const exists = target.tracks.some((t) => t.id === track.id || t.url === track.url);
+      const updatedPl: UserPlaylist = {
+        ...target,
+        tracks: exists
+          ? target.tracks.filter((t) => t.id !== track.id && t.url !== track.url)
+          : [...target.tracks, track],
+      };
+      setPlaylists((prev) => prev.map((pl) => (pl.id === playlistId ? updatedPl : pl)));
+      if (user?.uid) {
+        const uid = user.uid;
+        runCloudMutation(() => savePlaylistToCloud(uid, updatedPl));
+      }
+    },
+    [user?.uid, runCloudMutation]
+  );
+
+  const handleRenamePlaylist = useCallback(
+    (id: string, name: string) => {
+      const target = playlistsRef.current.find((pl) => pl.id === id);
+      setPlaylists((prev) => prev.map((pl) => (pl.id === id ? { ...pl, name } : pl)));
+      setActiveQueue((q) => (q && q.playlistId === id ? { ...q, playlistName: name } : q));
+      if (user?.uid && target) {
+        const uid = user.uid;
+        runCloudMutation(() => savePlaylistToCloud(uid, { ...target, name }));
+      }
+    },
+    [user?.uid, runCloudMutation]
+  );
+
+  const handleDeletePlaylist = useCallback(
+    (id: string) => {
+      setPlaylists((prev) => prev.filter((pl) => pl.id !== id));
+      setActiveQueue((q) => (q && q.playlistId === id ? null : q));
+      if (user?.uid) {
+        const uid = user.uid;
+        runCloudMutation(() => deletePlaylistFromCloud(uid, id));
+      }
+    },
+    [user?.uid, runCloudMutation]
+  );
+
+  const handleRemoveTrackFromPlaylist = useCallback(
+    (playlistId: string, trackIndex: number) => {
+      const target = playlistsRef.current.find((pl) => pl.id === playlistId);
+      if (!target) return;
+      const updatedPl: UserPlaylist = {
+        ...target,
+        tracks: target.tracks.filter((_, idx) => idx !== trackIndex),
+      };
+      setPlaylists((prev) => prev.map((pl) => (pl.id === playlistId ? updatedPl : pl)));
+      if (user?.uid) {
+        const uid = user.uid;
+        runCloudMutation(() => savePlaylistToCloud(uid, updatedPl));
+      }
+    },
+    [user?.uid, runCloudMutation]
+  );
 
   const handleMoveTrackInPlaylist = useCallback(
     (playlistId: string, fromIndex: number, toIndex: number) => {
-      setPlaylists((prev) =>
-        prev.map((pl) => {
-          if (pl.id !== playlistId) return pl;
-          if (toIndex < 0 || toIndex >= pl.tracks.length) return pl;
-          const next = pl.tracks.slice();
-          const [moved] = next.splice(fromIndex, 1);
-          next.splice(toIndex, 0, moved);
-          return { ...pl, tracks: next };
-        })
-      );
+      const target = playlistsRef.current.find((pl) => pl.id === playlistId);
+      if (!target || toIndex < 0 || toIndex >= target.tracks.length) return;
+      const next = target.tracks.slice();
+      const [moved] = next.splice(fromIndex, 1);
+      next.splice(toIndex, 0, moved);
+      const updatedPl: UserPlaylist = { ...target, tracks: next };
+      setPlaylists((prev) => prev.map((pl) => (pl.id === playlistId ? updatedPl : pl)));
+      if (user?.uid) {
+        const uid = user.uid;
+        runCloudMutation(() => savePlaylistToCloud(uid, updatedPl));
+      }
     },
-    []
+    [user?.uid, runCloudMutation]
   );
 
   // Reading Focus Mode (auto-hide header & nav on scroll down)
@@ -930,6 +1126,67 @@ export default function App() {
 
             {/* PWA Install Button */}
             <PWAInstallButton />
+
+            {/* Google Account Sign-In / Cloud Sync */}
+            {user ? (
+              <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border border-stone-200 dark:border-stone-700 bg-white/80 dark:bg-stone-900/75 text-[11px] sm:text-xs text-stone-700 dark:text-stone-200 shrink-0">
+                {user.photoURL ? (
+                  <img
+                    src={user.photoURL}
+                    alt=""
+                    referrerPolicy="no-referrer"
+                    className="w-4 h-4 rounded-full object-cover shrink-0"
+                  />
+                ) : (
+                  <Cloud className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
+                )}
+                <span className="max-w-[130px] truncate" title={user.email || user.displayName || ''}>
+                  {user.email || user.displayName}
+                </span>
+                <span
+                  aria-label="حالة المزامنة السحابية"
+                  className="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium whitespace-nowrap"
+                >
+                  {cloudSyncing ? '· مزامنة...' : '· متزامن'}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleGoogleSignOut}
+                  title="تسجيل الخروج"
+                  aria-label="تسجيل الخروج"
+                  className="p-0.5 rounded text-stone-500 hover:text-red-700 dark:hover:text-red-400 transition-colors"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={handleGoogleSignIn}
+                disabled={!authReady || authBusy}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-lg border border-stone-300 dark:border-stone-700 bg-white/90 dark:bg-stone-900/80 text-stone-800 dark:text-stone-100 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
+              >
+                <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    fill="#4285F4"
+                    d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"
+                  />
+                  <path
+                    fill="#34A853"
+                    d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"
+                  />
+                  <path
+                    fill="#FBBC05"
+                    d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"
+                  />
+                  <path
+                    fill="#EA4335"
+                    d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"
+                  />
+                </svg>
+                <span>{authBusy ? 'جارٍ الدخول...' : 'دخول بـ Google'}</span>
+              </button>
+            )}
           </div>
         </div>
       </section>
@@ -1040,6 +1297,19 @@ export default function App() {
           currentTrack ? 'pb-28' : 'pb-12'
         }`}
       >
+        {authNotice && (
+          <div className="text-xs text-amber-900 dark:text-amber-300 bg-amber-50/90 dark:bg-amber-950/60 border border-amber-700/30 rounded-lg px-3.5 py-2 flex items-center justify-between gap-2">
+            <span>{authNotice}</span>
+            <button
+              type="button"
+              onClick={() => setAuthNotice(null)}
+              className="underline text-[11px] shrink-0"
+            >
+              إغلاق
+            </button>
+          </div>
+        )}
+
         {wakeLockNote && (
           <p className="text-xs text-stone-700 dark:text-stone-300 bg-white/80 dark:bg-stone-900/80 rounded-lg px-3 py-1.5 inline-block">
             {wakeLockNote}
@@ -1169,6 +1439,9 @@ export default function App() {
         onPlayTrack={playTrack}
         onTogglePlay={togglePlay}
         onRemoveFavoriteReading={handleRemoveFavoriteReading}
+        userEmail={user?.email || user?.displayName || null}
+        authBusy={authBusy}
+        onSignIn={handleGoogleSignIn}
       />
 
       {/* User Playlists Drawer */}
@@ -1186,6 +1459,9 @@ export default function App() {
         onMoveTrackInPlaylist={handleMoveTrackInPlaylist}
         onPlayPlaylist={handlePlayPlaylist}
         onTogglePlay={togglePlay}
+        userEmail={user?.email || user?.displayName || null}
+        authBusy={authBusy}
+        onSignIn={handleGoogleSignIn}
       />
 
       {/* Add Track to Playlist Modal */}

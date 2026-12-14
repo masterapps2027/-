@@ -26,6 +26,9 @@ interface PlaylistsDrawerProps {
   onMoveTrackInPlaylist: (playlistId: string, fromIndex: number, toIndex: number) => void;
   onPlayPlaylist: (playlist: UserPlaylist, startIndex?: number) => void;
   onTogglePlay: () => void;
+  userEmail?: string | null;
+  authBusy?: boolean;
+  onSignIn?: () => void;
 }
 
 function toArabicDigits(num: number): string {
@@ -46,6 +49,9 @@ export function PlaylistsDrawer({
   onMoveTrackInPlaylist,
   onPlayPlaylist,
   onTogglePlay,
+  userEmail,
+  authBusy,
+  onSignIn,
 }: PlaylistsDrawerProps) {
   const [newName, setNewName] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -87,6 +93,7 @@ export function PlaylistsDrawer({
                 </h2>
                 <p className="text-xs text-stone-500 dark:text-stone-400 tabular-nums">
                   {toArabicDigits(playlists.length)} {playlists.length === 1 ? 'قائمة' : 'قوائم'} · تشغيل متتابع تلقائي
+                  {userEmail ? ` · متزامن` : ''}
                 </p>
               </div>
             </div>
@@ -121,6 +128,22 @@ export function PlaylistsDrawer({
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
+          {!userEmail && onSignIn && (
+            <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white/85 dark:bg-[#171D1A] px-3.5 py-2.5 flex items-center justify-between gap-2">
+              <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
+                سجّل الدخول بحساب Google لمزامنة قوائم التشغيل وحفظها تلقائياً.
+              </p>
+              <button
+                type="button"
+                onClick={onSignIn}
+                disabled={authBusy}
+                className="px-3 py-1.5 rounded-lg bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 text-xs font-medium hover:opacity-90 whitespace-nowrap shrink-0 disabled:opacity-50"
+              >
+                {authBusy ? 'جارٍ الدخول...' : 'دخول بـ Google'}
+              </button>
+            </div>
+          )}
+
           {playlists.length === 0 ? (
             <div className="py-16 px-4 text-center space-y-2">
               <ListMusic className="w-8 h-8 text-stone-400 mx-auto" />

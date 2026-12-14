@@ -1,0 +1,183 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'displayName', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.displayName is string
+        && data.displayName.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFavoriteReading(data, userId) {
+      return data.keys().hasAll(['ownerId', 'readingId', 'reciterName', 'moshafName', 'riwayahTag', 'surahUrl', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'readingId', 'reciterName', 'moshafName', 'riwayahTag', 'surahUrl', 'createdAt'])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.readingId is string && data.readingId.size() >= 1 && data.readingId.size() <= 160
+        && data.reciterName is string && data.reciterName.size() >= 1 && data.reciterName.size() <= 200
+        && data.moshafName is string && data.moshafName.size() >= 1 && data.moshafName.size() <= 300
+        && data.riwayahTag is string && data.riwayahTag.size() <= 120
+        && data.surahUrl is string && data.surahUrl.size() >= 8 && data.surahUrl.size() <= 600
+        && data.surahUrl.matches('^https?://.*')
+        && data.createdAt is timestamp;
+    }
+
+    function isValidBookmark(data, userId) {
+      return data.keys().hasAll(['ownerId', 'ayah', 'page', 'textPreview', 'note', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'ayah', 'page', 'textPreview', 'note', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.ayah is int && data.ayah >= 1 && data.ayah <= 286
+        && data.page is int && data.page >= 2 && data.page <= 49
+        && data.textPreview is string && data.textPreview.size() >= 1 && data.textPreview.size() <= 2000
+        && data.note is string && data.note.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlaylist(data, userId) {
+      return data.keys().hasAll(['ownerId', 'playlistId', 'name', 'tracks', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'playlistId', 'name', 'tracks', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.playlistId is string && data.playlistId.size() >= 1 && data.playlistId.size() <= 128
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 150
+        && data.tracks is list && data.tracks.size() <= 100
+        && (
+          data.tracks.size() == 0 || (
+            data.tracks[0] is map
+            && data.tracks[0].keys().hasAll(['id', 'title', 'subtitle', 'url', 'sourceLabel', 'isLive'])
+            && data.tracks[0].keys().hasOnly(['id', 'title', 'subtitle', 'url', 'sourceLabel', 'isLive'])
+            && data.tracks[0].id is string && data.tracks[0].id.size() >= 1 && data.tracks[0].id.size() <= 200
+            && data.tracks[0].title is string && data.tracks[0].title.size() >= 1 && data.tracks[0].title.size() <= 250
+            && data.tracks[0].subtitle is string && data.tracks[0].subtitle.size() <= 300
+            && data.tracks[0].url is string && data.tracks[0].url.size() >= 8 && data.tracks[0].url.size() <= 600
+            && data.tracks[0].url.matches('^https?://.*')
+            && data.tracks[0].sourceLabel is string && data.tracks[0].sourceLabel.size() <= 150
+            && data.tracks[0].isLive is bool
+          )
+        )
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']);
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /favoriteReadings/{readingDocId} {
+        allow get: if isValidId(userId) && isValidId(readingDocId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(readingDocId)
+          && isOwner(userId)
+          && isValidFavoriteReading(incoming(), userId)
+          && incoming().createdAt == request.time
+          && get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(readingDocId) && isOwner(userId);
+      }
+
+      match /bookmarks/{bookmarkId} {
+        allow get: if isValidId(userId) && isValidId(bookmarkId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(bookmarkId)
+          && isOwner(userId)
+          && isValidBookmark(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+        allow update: if isValidId(userId)
+          && isValidId(bookmarkId)
+          && isOwner(userId)
+          && isValidBookmark(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().ayah == existing().ayah
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['note', 'textPreview', 'page', 'updatedAt'])
+          && get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+        allow delete: if isValidId(userId) && isValidId(bookmarkId) && isOwner(userId);
+      }
+
+      match /playlists/{playlistId} {
+        allow get: if isValidId(userId) && isValidId(playlistId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(playlistId)
+          && isOwner(userId)
+          && isValidPlaylist(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+        allow update: if isValidId(userId)
+          && isValidId(playlistId)
+          && isOwner(userId)
+          && isValidPlaylist(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().playlistId == existing().playlistId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['tracks', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['name', 'tracks', 'updatedAt'])
+          );
+        allow delete: if isValidId(userId) && isValidId(playlistId) && isOwner(userId);
+      }
+    }
+  }
+}

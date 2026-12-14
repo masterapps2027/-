@@ -16,6 +16,9 @@ interface BookmarksDrawerProps {
   onPlayTrack: (track: AudioTrack) => void;
   onTogglePlay: () => void;
   onRemoveFavoriteReading: (id: string) => void;
+  userEmail?: string | null;
+  authBusy?: boolean;
+  onSignIn?: () => void;
 }
 
 function toArabicDigits(num: number): string {
@@ -36,6 +39,9 @@ export function BookmarksDrawer({
   onPlayTrack,
   onTogglePlay,
   onRemoveFavoriteReading,
+  userEmail,
+  authBusy,
+  onSignIn,
 }: BookmarksDrawerProps) {
   const [activeTab, setActiveTab] = useState<'readings' | 'ayahs'>(initialTab);
   const [editingAyah, setEditingAyah] = useState<number | null>(null);
@@ -90,6 +96,7 @@ export function BookmarksDrawer({
                 </h2>
                 <p className="text-xs text-stone-500 dark:text-stone-400 tabular-nums">
                   {favoriteReadings.length} تلاوة · {bookmarks.length} آية محفوظة
+                  {userEmail ? ` · متزامن (${userEmail})` : ''}
                 </p>
               </div>
             </div>
@@ -134,6 +141,22 @@ export function BookmarksDrawer({
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
+          {!userEmail && onSignIn && (
+            <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white/85 dark:bg-[#171D1A] px-3.5 py-2.5 flex items-center justify-between gap-2">
+              <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
+                سجّل الدخول بحساب Google لحفظ المفضلة سحابياً على جميع أجهزتك.
+              </p>
+              <button
+                type="button"
+                onClick={onSignIn}
+                disabled={authBusy}
+                className="px-3 py-1.5 rounded-lg bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 text-xs font-medium hover:opacity-90 whitespace-nowrap shrink-0 disabled:opacity-50"
+              >
+                {authBusy ? 'جارٍ الدخول...' : 'دخول بـ Google'}
+              </button>
+            </div>
+          )}
+
           {activeTab === 'readings' ? (
             favoriteReadings.length === 0 ? (
               <div className="py-16 px-4 text-center space-y-2">

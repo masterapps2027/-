@@ -40,6 +40,7 @@ export function VisualSection({
   const [currentAyahIndex, setCurrentAyahIndex] = useState(0);
   const [reciterId, setReciterId] = useState('minshawi_mujawwad');
   const [isPlaying, setIsPlaying] = useState(false);
+  const [audioError, setAudioError] = useState<string | null>(null);
   const [showTafsirOverlay, setShowTafsirOverlay] = useState(true);
   const [sceneId, setSceneId] = useState('night');
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -90,6 +91,7 @@ export function VisualSection({
       audioRef.current = new Audio();
     }
 
+    setAudioError(null);
     const url = activeReciter.getAyahUrl(currentAyah.numberInSurah, currentAyah.globalNumber);
     audioRef.current.src = url;
     audioRef.current.onended = () => {
@@ -101,12 +103,17 @@ export function VisualSection({
     };
     audioRef.current.onerror = () => {
       setIsPlaying(false);
+      setAudioError('تعذر تحميل صوت هذه الآية للقارئ المحدد، يرجى اختيار قارئ آخر أو المحاولة مجدداً.');
     };
-    audioRef.current.play().catch(() => setIsPlaying(false));
+    audioRef.current.play().catch(() => {
+      setIsPlaying(false);
+      setAudioError('اضغط زر التشغيل لبدء التلاوة المرئية.');
+    });
   }, [isPlaying, currentAyahIndex, reciterId, ayahs.length]);
 
   const togglePlay = () => {
     if (!currentAyah) return;
+    setAudioError(null);
     if (isPlaying) {
       audioRef.current?.pause();
       setIsPlaying(false);
@@ -260,27 +267,59 @@ export function VisualSection({
             ) : (
               <p className="text-sm text-stone-300">جارٍ تحميل الآيات للمصحف المرئي...</p>
             )}
+            {audioError && (
+              <p className="text-xs text-amber-300 bg-amber-950/60 border border-amber-500/40 rounded-lg px-3 py-2">
+                {audioError}
+              </p>
+            )}
           </div>
 
           <div className="relative z-10 px-6 py-4 border-t border-white/15 bg-black/55 backdrop-blur-md flex flex-col lg:flex-row items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto justify-center lg:justify-start">
-              <select
-                aria-label="اختيار القارئ"
-                value={reciterId}
-                onChange={(e) => setReciterId(e.target.value)}
-                className="px-3 py-2 text-xs sm:text-sm rounded-lg bg-stone-900/90 border border-white/20 text-white"
-              >
-                {AYAH_BY_AYAH_RECITERS.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name} · {r.style}
-                  </option>
-                ))}
-              </select>
+              <div className="flex items-center gap-2">
+                <select
+                  aria-label="اختيار القارئ"
+                  value={reciterId}
+                  onChange={(e) => {
+                    setAudioError(null);
+                    setReciterId(e.target.value);
+                  }}
+                  className="px-3 py-2 text-xs sm:text-sm rounded-lg bg-stone-900/90 border border-white/20 text-white max-w-[270px] sm:max-w-xs"
+                >
+                  <optgroup label="أعلام الإذاعة المصرية">
+                    {AYAH_BY_AYAH_RECITERS.filter((r) => r.group === 'egyptian').map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.name} · {r.style}
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="أئمة الحرمين والمرتلون">
+                    {AYAH_BY_AYAH_RECITERS.filter((r) => r.group === 'haramain').map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.name} · {r.style}
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="المصحف المعلم ورواية ورش">
+                    {AYAH_BY_AYAH_RECITERS.filter((r) => r.group === 'riwayat').map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.name} · {r.style}
+                      </option>
+                    ))}
+                  </optgroup>
+                </select>
+                <span className="text-[11px] text-emerald-300/90 whitespace-nowrap tabular-nums">
+                  ({toArabicDigits(AYAH_BY_AYAH_RECITERS.length)} قارئاً)
+                </span>
+              </div>
 
               <select
                 aria-label="الانتقال إلى آية"
                 value={currentAyahIndex}
-                onChange={(e) => setCurrentAyahIndex(Number(e.target.value))}
+                onChange={(e) => {
+                  setAudioError(null);
+                  setCurrentAyahIndex(Number(e.target.value));
+                }}
                 className="px-3 py-2 text-xs sm:text-sm rounded-lg bg-stone-900/90 border border-white/20 text-white tabular-nums"
               >
                 {ayahs.map((a, idx) => (

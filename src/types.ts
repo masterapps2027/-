@@ -86,6 +86,7 @@ export interface AyahAudioReciter {
   name: string;
   style: string;
   riwayah: Riwayah | 'all';
+  group?: 'egyptian' | 'haramain' | 'riwayat';
   getAyahUrl: (ayahInSurah: number, globalAyah: number) => string;
 }
 
