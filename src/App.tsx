@@ -936,6 +936,21 @@ export default function App() {
     startTrackEngine(tracks[0], queue);
   }, [favoriteReadings, startTrackEngine]);
 
+  const handlePlayRandomQueue = useCallback(
+    (tracks: AudioTrack[], label: string) => {
+      if (!tracks.length) return;
+      const queue: ActiveAudioQueue = {
+        playlistId: `random-${Date.now()}`,
+        playlistName: label,
+        tracks,
+        currentIndex: 0,
+        isRandom: true,
+      };
+      startTrackEngine(tracks[0], queue);
+    },
+    [startTrackEngine]
+  );
+
   const handlePrevQueueTrack = useCallback(() => {
     const q = activeQueueRef.current;
     if (!q || q.currentIndex <= 0) return;
@@ -1375,6 +1390,7 @@ export default function App() {
               onOpenPlaylists={() => setPlaylistsDrawerOpen(true)}
               onAddTrackToPlaylist={(track) => setTrackForPlaylistModal(track)}
               onPlayFavoritesQueue={handlePlayFavoritesQueue}
+              onPlayRandomQueue={handlePlayRandomQueue}
               onPlayTrack={playTrack}
               onTogglePlay={togglePlay}
               onToggleCairoRadio={toggleCairoRadio}

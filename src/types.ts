@@ -81,13 +81,21 @@ export interface ReciterEntry {
   moshaf: MoshafStream[];
 }
 
+export interface SurahMeta {
+  number: number;
+  name: string;
+  englishName: string;
+  numberOfAyahs: number;
+  revelationType: string;
+}
+
 export interface AyahAudioReciter {
   id: string;
   name: string;
   style: string;
   riwayah: Riwayah | 'all';
   group?: 'egyptian' | 'haramain' | 'riwayat';
-  getAyahUrl: (ayahInSurah: number, globalAyah: number) => string;
+  getAyahUrl: (ayahInSurah: number, globalAyah: number, surahNumber?: number) => string;
 }
 
 export interface VideoEntry {
@@ -120,6 +128,7 @@ export interface ActiveAudioQueue {
   playlistName: string;
   tracks: AudioTrack[];
   currentIndex: number;
+  isRandom?: boolean;
 }
 
 export interface WallpaperOption {

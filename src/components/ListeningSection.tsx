@@ -8,6 +8,7 @@ import {
   Play,
   Radio,
   Search,
+  Shuffle,
   Star,
 } from 'lucide-react';
 import { AudioTrack, FavoriteReading, ReciterEntry } from '../types';
@@ -27,6 +28,7 @@ interface ListeningSectionProps {
   onOpenPlaylists: () => void;
   onAddTrackToPlaylist: (track: AudioTrack) => void;
   onPlayFavoritesQueue: () => void;
+  onPlayRandomQueue: (tracks: AudioTrack[], label: string) => void;
   onPlayTrack: (track: AudioTrack) => void;
   onTogglePlay: () => void;
   onToggleCairoRadio: () => void;
@@ -53,6 +55,7 @@ export function ListeningSection({
   onOpenPlaylists,
   onAddTrackToPlaylist,
   onPlayFavoritesQueue,
+  onPlayRandomQueue,
   onPlayTrack,
   onTogglePlay,
   onToggleCairoRadio,
@@ -65,6 +68,9 @@ export function ListeningSection({
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [filterStyle, setFilterStyle] = useState<FilterStyle>('all');
+  const [randomCount, setRandomCount] = useState<1 | 2 | 3 | 5>(2);
+  const [randomPool, setRandomPool] = useState<FilterStyle | 'favorites'>('all');
+  const [lastRandomPick, setLastRandomPick] = useState<AudioTrack[]>([]);
 
   useEffect(() => {
     let mounted = true;
@@ -138,6 +144,92 @@ export function ListeningSection({
     });
   };
 
+  const buildRandomBaqarahQueue = (
+    count: number,
+    pool: FilterStyle | 'favorites'
+  ): AudioTrack[] => {
+    const candidates: Array<{ key: string; track: AudioTrack }> = [];
+
+    if (pool === 'favorites' && favoriteReadings.length > 0) {
+      for (const fav of favoriteReadings) {
+        candidates.push({
+          key: fav.reciterName,
+          track: {
+            id: `rand-fav-${fav.id}-${Date.now()}`,
+            title: `سورة البقرة · ${fav.reciterName}`,
+            subtitle: fav.moshafName,
+            url: fav.surahUrl,
+            sourceLabel: 'تشغيل عشوائي من المفضلة',
+            isLive: false,
+          },
+        });
+      }
+    } else {
+      for (const rec of reciters) {
+        if (pool === 'egyptian' && !rec.isEgyptianRadio) continue;
+
+        const matchingMoshafs = rec.moshaf.filter((m) => {
+          if (pool === 'mujawwad') return m.name.includes('مجود') || m.name.includes('المجود');
+          if (pool === 'murattal') return m.name.includes('مرتل') || m.name.includes('المرتل');
+          if (pool === 'riwayat') {
+            return (
+              m.name.includes('ورش') ||
+              m.name.includes('قالون') ||
+              m.name.includes('الدوري') ||
+              m.name.includes('شعبة')
+            );
+          }
+          return true;
+        });
+
+        if (matchingMoshafs.length === 0) continue;
+        const chosenMoshaf =
+          matchingMoshafs[Math.floor(Math.random() * matchingMoshafs.length)];
+        candidates.push({
+          key: String(rec.id),
+          track: {
+            id: `rand-${rec.id}-${chosenMoshaf.id}-${Date.now()}`,
+            title: `سورة البقرة · ${rec.name}`,
+            subtitle: chosenMoshaf.name,
+            url: chosenMoshaf.surahUrl,
+            sourceLabel: 'تشغيل عشوائي لسورة البقرة',
+            isLive: false,
+          },
+        });
+      }
+    }
+
+    // Fisher-Yates shuffle ensuring distinct reciters
+    for (let i = candidates.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+    }
+
+    const picked: AudioTrack[] = [];
+    const usedKeys = new Set<string>();
+    for (const c of candidates) {
+      if (picked.length >= count) break;
+      if (usedKeys.has(c.key)) continue;
+      usedKeys.add(c.key);
+      picked.push(c.track);
+    }
+
+    return picked;
+  };
+
+  const handleStartRandom = () => {
+    const picked = buildRandomBaqarahQueue(randomCount, randomPool);
+    if (picked.length === 0) return;
+    setLastRandomPick(picked);
+    const label =
+      picked.length === 1
+        ? 'اختيار عشوائي (تلاوة واحدة)'
+        : picked.length === 2
+        ? 'اختيار عشوائي (تلاوتان)'
+        : `اختيار عشوائي (${picked.length} تلاوات)`;
+    onPlayRandomQueue(picked, label);
+  };
+
   return (
     <div className="space-y-8">
       {/* Header & Cairo Live Radio Strip */}
@@ -188,6 +280,103 @@ export function ListeningSection({
           </button>
         </div>
       </div>
+
+      {/* Random Surah Al-Baqarah Auto-Queue Card */}
+      <section
+        aria-label="التشغيل العشوائي لسورة البقرة"
+        className="border border-emerald-700/35 dark:border-emerald-500/35 bg-emerald-50/70 dark:bg-[#111A15]/90 backdrop-blur-md rounded-xl p-5 sm:p-6 space-y-4"
+      >
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-800 text-white flex items-center justify-center shrink-0">
+              <Shuffle className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="font-editorial text-xl font-bold text-stone-900 dark:text-stone-100">
+                تشغيل عشوائي لسورة البقرة
+              </h2>
+              <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5 leading-relaxed">
+                اختر عدد مرات التشغيل العشوائي؛ وعند انتهاء التلاوة الأولى سينتقل المشغل تلقائياً لقارئ آخر مختلف
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Count Selector: 1, 2, 3, 5 */}
+            <div
+              role="group"
+              aria-label="عدد مرات التشغيل العشوائي"
+              className="flex items-center gap-1 p-1 bg-white/90 dark:bg-stone-900 rounded-lg border border-stone-200 dark:border-stone-700"
+            >
+              {(
+                [
+                  [1, 'مرة'],
+                  [2, 'مرتان'],
+                  [3, '٣ مرات'],
+                  [5, '٥ مرات'],
+                ] as Array<[1 | 2 | 3 | 5, string]>
+              ).map(([val, label]) => (
+                <button
+                  key={val}
+                  type="button"
+                  onClick={() => setRandomCount(val)}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                    randomCount === val
+                      ? 'bg-emerald-800 text-white shadow-sm'
+                      : 'text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <select
+              aria-label="نطاق القراء للاختيار العشوائي"
+              value={randomPool}
+              onChange={(e) => setRandomPool(e.target.value as FilterStyle | 'favorites')}
+              className="px-3 py-2 text-xs font-medium rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-800 dark:text-stone-200"
+            >
+              <option value="all">جميع القراء ({reciters.length})</option>
+              <option value="egyptian">عمالقة الإذاعة المصرية</option>
+              <option value="murattal">المصاحف المرتلة</option>
+              <option value="mujawwad">المصاحف المجودة</option>
+              <option value="riwayat">ورش وقالون والروايات</option>
+              {favoriteReadings.length > 0 && (
+                <option value="favorites">المفضلة فقط ({favoriteReadings.length})</option>
+              )}
+            </select>
+
+            <button
+              type="button"
+              onClick={handleStartRandom}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0"
+            >
+              <Shuffle className="w-4 h-4" />
+              <span>{lastRandomPick.length > 0 ? 'اختيار عشوائي جديد' : 'تشغيل عشوائي الآن'}</span>
+            </button>
+          </div>
+        </div>
+
+        {lastRandomPick.length > 0 && (
+          <div className="pt-3 border-t border-emerald-700/20 dark:border-emerald-500/20 flex flex-wrap items-center gap-2 text-xs">
+            <span className="font-semibold text-emerald-900 dark:text-emerald-300 shrink-0">
+              الترتيب المختار:
+            </span>
+            {lastRandomPick.map((tr, idx) => (
+              <span
+                key={tr.id}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/85 dark:bg-[#141917] border border-emerald-700/20 dark:border-emerald-500/25 text-stone-800 dark:text-stone-200"
+              >
+                <span className="font-bold text-emerald-800 dark:text-emerald-400 tabular-nums">
+                  {idx + 1}.
+                </span>
+                <span>{tr.title.replace('سورة البقرة · ', '')}</span>
+              </span>
+            ))}
+          </div>
+        )}
+      </section>
 
       {/* Pinned Favorite Individual Readings Shelf */}
       {favoriteReadings.length > 0 && (

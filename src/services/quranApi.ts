@@ -4,16 +4,21 @@ import {
   AyahItem,
   ReciterEntry,
   Riwayah,
+  SurahMeta,
   TafsirAyahEntry,
   TafsirBookKey,
+  VideoEntry,
 } from '../types';
 import {
+  ALMAJD_PLAYLIST_ID,
   FEATURED_ADDITIONAL_RECITERS,
   FEATURED_EGYPTIAN_RECITERS,
   TAFSIR_BOOKS_META,
 } from '../data/encyclopediaData';
 
-const surahCache: Partial<Record<Riwayah, AyahItem[]>> = {};
+const surahByNumCache = new Map<string, AyahItem[]>();
+const mukhtasarBySurahCache = new Map<number, TafsirAyahEntry[]>();
+let allSurahsCache: SurahMeta[] | null = null;
 const tafsirCache: Partial<Record<TafsirBookKey, TafsirAyahEntry[]>> = {};
 let recitersCache: ReciterEntry[] | null = null;
 const audioTafsirCache: Partial<Record<AudioTafsirScholarId, AudioTafsirEpisode[]>> = {};
@@ -33,15 +38,45 @@ interface FawazAyah {
   text: string;
 }
 
-export async function fetchSurahBaqarah(riwayah: Riwayah): Promise<AyahItem[]> {
-  if (surahCache[riwayah]) {
-    return surahCache[riwayah]!;
-  }
+export async function fetchAllSurahsList(): Promise<SurahMeta[]> {
+  if (allSurahsCache) return allSurahsCache;
 
-  let hafsList = surahCache.hafs;
+  const res = await fetch('https://api.alquran.cloud/v1/surah');
+  if (!res.ok) throw new Error('تعذر جلب فهرس سور القرآن الكريم');
+  const json = await res.json();
+  const raw: Array<{
+    number: number;
+    name: string;
+    englishName: string;
+    numberOfAyahs: number;
+    revelationType: string;
+  }> = json?.data ?? [];
+
+  allSurahsCache = raw.map((s) => ({
+    number: s.number,
+    name: s.name,
+    englishName: s.englishName,
+    numberOfAyahs: s.numberOfAyahs,
+    revelationType: s.revelationType,
+  }));
+  return allSurahsCache;
+}
+
+export async function fetchSurahByNumber(
+  surahNumber: number,
+  riwayah: Riwayah = 'hafs'
+): Promise<AyahItem[]> {
+  const safeNum = Math.max(1, Math.min(114, Math.floor(surahNumber)));
+  const cacheKey = `${safeNum}:${riwayah}`;
+  const cached = surahByNumCache.get(cacheKey);
+  if (cached) return cached;
+
+  const hafsKey = `${safeNum}:hafs`;
+  let hafsList = surahByNumCache.get(hafsKey);
+
   if (!hafsList) {
     try {
-      const res = await fetch('https://api.alquran.cloud/v1/surah/2/quran-uthmani');
+      const res = await fetch(`https://api.alquran.cloud/v1/surah/${safeNum}/quran-uthmani`);
       if (!res.ok) throw new Error('Failed to fetch Hafs text');
       const json = await res.json();
       const rawAyahs: AlQuranCloudAyah[] = json?.data?.ayahs ?? [];
@@ -53,23 +88,23 @@ export async function fetchSurahBaqarah(riwayah: Riwayah): Promise<AyahItem[]> {
         juz: a.juz,
         hizbQuarter: a.hizbQuarter,
       }));
-      surahCache.hafs = hafsList;
+      surahByNumCache.set(hafsKey, hafsList);
     } catch {
       const fallbackRes = await fetch(
-        'https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions/ara-quranuthmani/2.json'
+        `https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions/ara-quranuthmani/${safeNum}.json`
       );
-      if (!fallbackRes.ok) throw new Error('تعذر تحميل نص سورة البقرة');
+      if (!fallbackRes.ok) throw new Error('تعذر تحميل نص السورة المطلوبة');
       const fallbackJson = await fallbackRes.json();
       const verses: FawazAyah[] = fallbackJson?.chapter ?? [];
       hafsList = verses.map((v, idx) => ({
         numberInSurah: v.verse,
-        globalNumber: 7 + v.verse,
+        globalNumber: v.verse,
         text: v.text,
-        page: Math.min(49, 2 + Math.floor(idx / 6)),
-        juz: idx < 141 ? 1 : idx < 252 ? 2 : 3,
-        hizbQuarter: 1 + Math.floor(idx / 15),
+        page: 1 + Math.floor(idx / 6),
+        juz: 1,
+        hizbQuarter: 1,
       }));
-      surahCache.hafs = hafsList;
+      surahByNumCache.set(hafsKey, hafsList);
     }
   }
 
@@ -79,7 +114,7 @@ export async function fetchSurahBaqarah(riwayah: Riwayah): Promise<AyahItem[]> {
 
   const edition = riwayah === 'qaloon' ? 'ara-quranqaloon' : 'ara-quranwarsh';
   const res = await fetch(
-    `https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions/${edition}/2.json`
+    `https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions/${edition}/${safeNum}.json`
   );
   if (!res.ok) {
     throw new Error('تعذر تحميل نص الرواية المطلوبة');
@@ -89,8 +124,8 @@ export async function fetchSurahBaqarah(riwayah: Riwayah): Promise<AyahItem[]> {
 
   const merged: AyahItem[] = chapter.map((v, idx) => {
     const meta = hafsList![idx] ?? {
-      globalNumber: 7 + v.verse,
-      page: 2,
+      globalNumber: v.verse,
+      page: 1,
       juz: 1,
       hizbQuarter: 1,
     };
@@ -104,8 +139,80 @@ export async function fetchSurahBaqarah(riwayah: Riwayah): Promise<AyahItem[]> {
     };
   });
 
-  surahCache[riwayah] = merged;
+  surahByNumCache.set(cacheKey, merged);
   return merged;
+}
+
+export async function fetchSurahBaqarah(riwayah: Riwayah): Promise<AyahItem[]> {
+  return fetchSurahByNumber(2, riwayah);
+}
+
+export async function fetchSurahMukhtasar(surahNumber: number): Promise<TafsirAyahEntry[]> {
+  const safeNum = Math.max(1, Math.min(114, Math.floor(surahNumber)));
+  const cached = mukhtasarBySurahCache.get(safeNum);
+  if (cached) return cached;
+
+  try {
+    const qRes = await fetch(
+      `https://quranenc.com/api/v1/translation/sura/arabic_mokhtasar/${safeNum}`
+    );
+    if (qRes.ok) {
+      const qJson = await qRes.json();
+      const result: Array<{ aya: string; translation: string }> = qJson?.result ?? [];
+      if (result.length > 0) {
+        const normalized = result.map((item) => ({
+          ayah: Number(item.aya),
+          text: String(item.translation ?? '').trim(),
+        }));
+        mukhtasarBySurahCache.set(safeNum, normalized);
+        return normalized;
+      }
+    }
+  } catch {
+    // Fallback below
+  }
+
+  const fallbackRes = await fetch(
+    `https://raw.githubusercontent.com/spa5k/tafsir_api/main/tafsir/ar-tafsir-muyassar/${safeNum}.json`
+  );
+  if (!fallbackRes.ok) throw new Error('تعذر تحميل التفسير المختصر لهذه السورة');
+  const json = await fallbackRes.json();
+  const list: Array<{ ayah: number; text: string }> = Array.isArray(json)
+    ? json
+    : Array.isArray(json?.ayahs)
+    ? json.ayahs
+    : [];
+  const normalized = list
+    .map((item) => ({
+      ayah: Number(item.ayah),
+      text: String(item.text ?? '').trim(),
+    }))
+    .sort((a, b) => a.ayah - b.ayah);
+  mukhtasarBySurahCache.set(safeNum, normalized);
+  return normalized;
+}
+
+export async function fetchAlMajdPlaylistUpdate(): Promise<{
+  videos: VideoEntry[];
+  totalCount: number;
+  updatedAt: string;
+}> {
+  const res = await fetch(
+    `/api/almajd-playlist?list=${encodeURIComponent(ALMAJD_PLAYLIST_ID)}`
+  );
+  if (!res.ok) {
+    throw new Error('تعذر الاتصال بخادم تحديث السلسلة حالياً.');
+  }
+  const json = await res.json();
+  const videos: VideoEntry[] = Array.isArray(json?.videos) ? json.videos : [];
+  if (videos.length === 0) {
+    throw new Error('لم يتم العثور على مقاطع جديدة حالياً.');
+  }
+  return {
+    videos,
+    totalCount: Number(json.totalCount || videos.length),
+    updatedAt: typeof json.updatedAt === 'string' ? json.updatedAt : new Date().toISOString(),
+  };
 }
 
 interface Mp3QuranReciterApi {

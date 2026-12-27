@@ -94,7 +94,9 @@ export function GlobalAudioPlayer({
               {audioError ||
                 sleepNotice ||
                 (activeQueue
-                  ? `قائمة: ${activeQueue.playlistName} (${activeQueue.currentIndex + 1}/${activeQueue.tracks.length}) · ${track.subtitle}`
+                  ? activeQueue.isRandom
+                    ? `${activeQueue.playlistName} (${activeQueue.currentIndex + 1}/${activeQueue.tracks.length}) · ${track.subtitle}`
+                    : `قائمة: ${activeQueue.playlistName} (${activeQueue.currentIndex + 1}/${activeQueue.tracks.length}) · ${track.subtitle}`
                   : track.subtitle)}
             </p>
           </div>

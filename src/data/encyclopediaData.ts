@@ -309,7 +309,8 @@ export const AYAH_BY_AYAH_RECITERS: AyahAudioReciter[] = [
     style: 'مجود · الإذاعة المصرية',
     riwayah: 'hafs',
     group: 'egyptian',
-    getAyahUrl: (ayah) => `https://everyayah.com/data/Minshawy_Mujawwad_192kbps/002${pad3(ayah)}.mp3`,
+    getAyahUrl: (ayah, _global, surah = 2) =>
+      `https://everyayah.com/data/Minshawy_Mujawwad_192kbps/${pad3(surah)}${pad3(ayah)}.mp3`,
   },
   {
     id: 'minshawi_murattal',
@@ -317,7 +318,8 @@ export const AYAH_BY_AYAH_RECITERS: AyahAudioReciter[] = [
     style: 'مرتل · حفص',
     riwayah: 'hafs',
     group: 'egyptian',
-    getAyahUrl: (_ayah, global) => `https://cdn.islamic.network/quran/audio/128/ar.minshawi/${global}.mp3`,
+    getAyahUrl: (_ayah, global) =>
+      `https://cdn.islamic.network/quran/audio/128/ar.minshawi/${global}.mp3`,
   },
   {
     id: 'husary_murattal',
@@ -325,7 +327,8 @@ export const AYAH_BY_AYAH_RECITERS: AyahAudioReciter[] = [
     style: 'مرتل · حفص',
     riwayah: 'hafs',
     group: 'egyptian',
-    getAyahUrl: (_ayah, global) => `https://cdn.islamic.network/quran/audio/128/ar.husary/${global}.mp3`,
+    getAyahUrl: (_ayah, global) =>
+      `https://cdn.islamic.network/quran/audio/128/ar.husary/${global}.mp3`,
   },
   {
     id: 'husary_mujawwad',
@@ -333,7 +336,8 @@ export const AYAH_BY_AYAH_RECITERS: AyahAudioReciter[] = [
     style: 'مجود · الإذاعة المصرية',
     riwayah: 'hafs',
     group: 'egyptian',
-    getAyahUrl: (_ayah, global) => `https://cdn.islamic.network/quran/audio/128/ar.husarymujawwad/${global}.mp3`,
+    getAyahUrl: (_ayah, global) =>
+      `https://cdn.islamic.network/quran/audio/128/ar.husarymujawwad/${global}.mp3`,
   },
   {
     id: 'abdulbasit_mujawwad',
@@ -341,7 +345,8 @@ export const AYAH_BY_AYAH_RECITERS: AyahAudioReciter[] = [
     style: 'مجود · الإذاعة المصرية',
     riwayah: 'hafs',
     group: 'egyptian',
-    getAyahUrl: (ayah) => `https://everyayah.com/data/Abdul_Basit_Mujawwad_128kbps/002${pad3(ayah)}.mp3`,
+    getAyahUrl: (ayah, _global, surah = 2) =>
+      `https://everyayah.com/data/Abdul_Basit_Mujawwad_128kbps/${pad3(surah)}${pad3(ayah)}.mp3`,
   },
   {
     id: 'abdulbasit_murattal',
@@ -349,7 +354,8 @@ export const AYAH_BY_AYAH_RECITERS: AyahAudioReciter[] = [
     style: 'مرتل · حفص',
     riwayah: 'hafs',
     group: 'egyptian',
-    getAyahUrl: (ayah) => `https://everyayah.com/data/Abdul_Basit_Murattal_192kbps/002${pad3(ayah)}.mp3`,
+    getAyahUrl: (ayah, _global, surah = 2) =>
+      `https://everyayah.com/data/Abdul_Basit_Murattal_192kbps/${pad3(surah)}${pad3(ayah)}.mp3`,
   },
   {
     id: 'banna_murattal',
@@ -357,7 +363,8 @@ export const AYAH_BY_AYAH_RECITERS: AyahAudioReciter[] = [
     style: 'مرتل · الإذاعة المصرية',
     riwayah: 'hafs',
     group: 'egyptian',
-    getAyahUrl: (ayah) => `https://everyayah.com/data/Mahmoud_Ali_Al_Banna_32kbps/002${pad3(ayah)}.mp3`,
+    getAyahUrl: (ayah, _global, surah = 2) =>
+      `https://everyayah.com/data/Mahmoud_Ali_Al_Banna_32kbps/${pad3(surah)}${pad3(ayah)}.mp3`,
   },
   {
     id: 'mustafa_ismail',
@@ -365,7 +372,8 @@ export const AYAH_BY_AYAH_RECITERS: AyahAudioReciter[] = [
     style: 'مرتل · الإذاعة المصرية',
     riwayah: 'hafs',
     group: 'egyptian',
-    getAyahUrl: (ayah) => `https://everyayah.com/data/Mustafa_Ismail_48kbps/002${pad3(ayah)}.mp3`,
+    getAyahUrl: (ayah, _global, surah = 2) =>
+      `https://everyayah.com/data/Mustafa_Ismail_48kbps/${pad3(surah)}${pad3(ayah)}.mp3`,
   },
   {
     id: 'muhammad_jibreel',
@@ -373,7 +381,8 @@ export const AYAH_BY_AYAH_RECITERS: AyahAudioReciter[] = [
     style: 'مرتل · حفص',
     riwayah: 'hafs',
     group: 'egyptian',
-    getAyahUrl: (ayah) => `https://everyayah.com/data/Muhammad_Jibreel_128kbps/002${pad3(ayah)}.mp3`,
+    getAyahUrl: (ayah, _global, surah = 2) =>
+      `https://everyayah.com/data/Muhammad_Jibreel_128kbps/${pad3(surah)}${pad3(ayah)}.mp3`,
   },
   {
     id: 'akram_alaqimy',
@@ -381,7 +390,8 @@ export const AYAH_BY_AYAH_RECITERS: AyahAudioReciter[] = [
     style: 'مرتل · حفص',
     riwayah: 'hafs',
     group: 'egyptian',
-    getAyahUrl: (ayah) => `https://everyayah.com/data/Akram_AlAlaqimy_128kbps/002${pad3(ayah)}.mp3`,
+    getAyahUrl: (ayah, _global, surah = 2) =>
+      `https://everyayah.com/data/Akram_AlAlaqimy_128kbps/${pad3(surah)}${pad3(ayah)}.mp3`,
   },
 
   // أئمة الحرمين والمرتلون
@@ -391,7 +401,8 @@ export const AYAH_BY_AYAH_RECITERS: AyahAudioReciter[] = [
     style: 'مرتل · حفص',
     riwayah: 'hafs',
     group: 'haramain',
-    getAyahUrl: (_ayah, global) => `https://cdn.islamic.network/quran/audio/128/ar.alafasy/${global}.mp3`,
+    getAyahUrl: (_ayah, global) =>
+      `https://cdn.islamic.network/quran/audio/128/ar.alafasy/${global}.mp3`,
   },
   {
     id: 'ajamy',
@@ -399,7 +410,8 @@ export const AYAH_BY_AYAH_RECITERS: AyahAudioReciter[] = [
     style: 'مرتل · قناة المجد',
     riwayah: 'hafs',
     group: 'haramain',
-    getAyahUrl: (_ayah, global) => `https://cdn.islamic.network/quran/audio/128/ar.ahmedajamy/${global}.mp3`,
+    getAyahUrl: (_ayah, global) =>
+      `https://cdn.islamic.network/quran/audio/128/ar.ahmedajamy/${global}.mp3`,
   },
   {
     id: 'maher_muaiqly',
@@ -407,7 +419,8 @@ export const AYAH_BY_AYAH_RECITERS: AyahAudioReciter[] = [
     style: 'مرتل · إمام الحرم المكي',
     riwayah: 'hafs',
     group: 'haramain',
-    getAyahUrl: (ayah) => `https://everyayah.com/data/MaherAlMuaiqly128kbps/002${pad3(ayah)}.mp3`,
+    getAyahUrl: (ayah, _global, surah = 2) =>
+      `https://everyayah.com/data/MaherAlMuaiqly128kbps/${pad3(surah)}${pad3(ayah)}.mp3`,
   },
   {
     id: 'yasser_dussary',
@@ -415,7 +428,8 @@ export const AYAH_BY_AYAH_RECITERS: AyahAudioReciter[] = [
     style: 'مرتل · إمام الحرم المكي',
     riwayah: 'hafs',
     group: 'haramain',
-    getAyahUrl: (ayah) => `https://everyayah.com/data/Yasser_Ad-Dussary_128kbps/002${pad3(ayah)}.mp3`,
+    getAyahUrl: (ayah, _global, surah = 2) =>
+      `https://everyayah.com/data/Yasser_Ad-Dussary_128kbps/${pad3(surah)}${pad3(ayah)}.mp3`,
   },
   {
     id: 'nasser_qatami',
@@ -423,7 +437,8 @@ export const AYAH_BY_AYAH_RECITERS: AyahAudioReciter[] = [
     style: 'مرتل · حفص',
     riwayah: 'hafs',
     group: 'haramain',
-    getAyahUrl: (ayah) => `https://everyayah.com/data/Nasser_Alqatami_128kbps/002${pad3(ayah)}.mp3`,
+    getAyahUrl: (ayah, _global, surah = 2) =>
+      `https://everyayah.com/data/Nasser_Alqatami_128kbps/${pad3(surah)}${pad3(ayah)}.mp3`,
   },
   {
     id: 'saad_ghamadi',
@@ -431,7 +446,8 @@ export const AYAH_BY_AYAH_RECITERS: AyahAudioReciter[] = [
     style: 'مرتل · حفص',
     riwayah: 'hafs',
     group: 'haramain',
-    getAyahUrl: (ayah) => `https://everyayah.com/data/Ghamadi_40kbps/002${pad3(ayah)}.mp3`,
+    getAyahUrl: (ayah, _global, surah = 2) =>
+      `https://everyayah.com/data/Ghamadi_40kbps/${pad3(surah)}${pad3(ayah)}.mp3`,
   },
   {
     id: 'saood_shuraym',
@@ -439,7 +455,8 @@ export const AYAH_BY_AYAH_RECITERS: AyahAudioReciter[] = [
     style: 'مرتل · إمام الحرم المكي',
     riwayah: 'hafs',
     group: 'haramain',
-    getAyahUrl: (ayah) => `https://everyayah.com/data/Saood_ash-Shuraym_128kbps/002${pad3(ayah)}.mp3`,
+    getAyahUrl: (ayah, _global, surah = 2) =>
+      `https://everyayah.com/data/Saood_ash-Shuraym_128kbps/${pad3(surah)}${pad3(ayah)}.mp3`,
   },
   {
     id: 'abdurrahman_sudais',
@@ -447,7 +464,8 @@ export const AYAH_BY_AYAH_RECITERS: AyahAudioReciter[] = [
     style: 'مرتل · إمام الحرم المكي',
     riwayah: 'hafs',
     group: 'haramain',
-    getAyahUrl: (ayah) => `https://everyayah.com/data/Abdurrahmaan_As-Sudais_192kbps/002${pad3(ayah)}.mp3`,
+    getAyahUrl: (ayah, _global, surah = 2) =>
+      `https://everyayah.com/data/Abdurrahmaan_As-Sudais_192kbps/${pad3(surah)}${pad3(ayah)}.mp3`,
   },
   {
     id: 'ali_hudhaify',
@@ -455,7 +473,8 @@ export const AYAH_BY_AYAH_RECITERS: AyahAudioReciter[] = [
     style: 'مرتل · إمام المسجد النبوي',
     riwayah: 'hafs',
     group: 'haramain',
-    getAyahUrl: (ayah) => `https://everyayah.com/data/Hudhaify_128kbps/002${pad3(ayah)}.mp3`,
+    getAyahUrl: (ayah, _global, surah = 2) =>
+      `https://everyayah.com/data/Hudhaify_128kbps/${pad3(surah)}${pad3(ayah)}.mp3`,
   },
   {
     id: 'muhammad_ayyoub',
@@ -463,7 +482,8 @@ export const AYAH_BY_AYAH_RECITERS: AyahAudioReciter[] = [
     style: 'مرتل · إمام المسجد النبوي',
     riwayah: 'hafs',
     group: 'haramain',
-    getAyahUrl: (ayah) => `https://everyayah.com/data/Muhammad_Ayyoub_128kbps/002${pad3(ayah)}.mp3`,
+    getAyahUrl: (ayah, _global, surah = 2) =>
+      `https://everyayah.com/data/Muhammad_Ayyoub_128kbps/${pad3(surah)}${pad3(ayah)}.mp3`,
   },
   {
     id: 'ali_jaber',
@@ -471,7 +491,8 @@ export const AYAH_BY_AYAH_RECITERS: AyahAudioReciter[] = [
     style: 'مرتل · إمام الحرم المكي سابقاً',
     riwayah: 'hafs',
     group: 'haramain',
-    getAyahUrl: (ayah) => `https://everyayah.com/data/Ali_Jaber_64kbps/002${pad3(ayah)}.mp3`,
+    getAyahUrl: (ayah, _global, surah = 2) =>
+      `https://everyayah.com/data/Ali_Jaber_64kbps/${pad3(surah)}${pad3(ayah)}.mp3`,
   },
   {
     id: 'abubakr_shaatree',
@@ -479,7 +500,8 @@ export const AYAH_BY_AYAH_RECITERS: AyahAudioReciter[] = [
     style: 'مرتل · حفص',
     riwayah: 'hafs',
     group: 'haramain',
-    getAyahUrl: (ayah) => `https://everyayah.com/data/Abu_Bakr_Ash-Shaatree_128kbps/002${pad3(ayah)}.mp3`,
+    getAyahUrl: (ayah, _global, surah = 2) =>
+      `https://everyayah.com/data/Abu_Bakr_Ash-Shaatree_128kbps/${pad3(surah)}${pad3(ayah)}.mp3`,
   },
   {
     id: 'hani_rifai',
@@ -487,7 +509,8 @@ export const AYAH_BY_AYAH_RECITERS: AyahAudioReciter[] = [
     style: 'مرتل · حفص',
     riwayah: 'hafs',
     group: 'haramain',
-    getAyahUrl: (ayah) => `https://everyayah.com/data/Hani_Rifai_192kbps/002${pad3(ayah)}.mp3`,
+    getAyahUrl: (ayah, _global, surah = 2) =>
+      `https://everyayah.com/data/Hani_Rifai_192kbps/${pad3(surah)}${pad3(ayah)}.mp3`,
   },
   {
     id: 'abdullah_basfar',
@@ -495,7 +518,8 @@ export const AYAH_BY_AYAH_RECITERS: AyahAudioReciter[] = [
     style: 'مرتل · حفص',
     riwayah: 'hafs',
     group: 'haramain',
-    getAyahUrl: (ayah) => `https://everyayah.com/data/Abdullah_Basfar_192kbps/002${pad3(ayah)}.mp3`,
+    getAyahUrl: (ayah, _global, surah = 2) =>
+      `https://everyayah.com/data/Abdullah_Basfar_192kbps/${pad3(surah)}${pad3(ayah)}.mp3`,
   },
   {
     id: 'fares_abbad',
@@ -503,7 +527,8 @@ export const AYAH_BY_AYAH_RECITERS: AyahAudioReciter[] = [
     style: 'مرتل · حفص',
     riwayah: 'hafs',
     group: 'haramain',
-    getAyahUrl: (ayah) => `https://everyayah.com/data/Fares_Abbad_64kbps/002${pad3(ayah)}.mp3`,
+    getAyahUrl: (ayah, _global, surah = 2) =>
+      `https://everyayah.com/data/Fares_Abbad_64kbps/${pad3(surah)}${pad3(ayah)}.mp3`,
   },
   {
     id: 'salah_bukhatir',
@@ -511,7 +536,8 @@ export const AYAH_BY_AYAH_RECITERS: AyahAudioReciter[] = [
     style: 'مرتل · حفص',
     riwayah: 'hafs',
     group: 'haramain',
-    getAyahUrl: (ayah) => `https://everyayah.com/data/Salaah_AbdulRahman_Bukhatir_128kbps/002${pad3(ayah)}.mp3`,
+    getAyahUrl: (ayah, _global, surah = 2) =>
+      `https://everyayah.com/data/Salaah_AbdulRahman_Bukhatir_128kbps/${pad3(surah)}${pad3(ayah)}.mp3`,
   },
   {
     id: 'abdullah_matroud',
@@ -519,7 +545,8 @@ export const AYAH_BY_AYAH_RECITERS: AyahAudioReciter[] = [
     style: 'مرتل · حفص',
     riwayah: 'hafs',
     group: 'haramain',
-    getAyahUrl: (ayah) => `https://everyayah.com/data/Abdullah_Matroud_128kbps/002${pad3(ayah)}.mp3`,
+    getAyahUrl: (ayah, _global, surah = 2) =>
+      `https://everyayah.com/data/Abdullah_Matroud_128kbps/${pad3(surah)}${pad3(ayah)}.mp3`,
   },
   {
     id: 'khalefa_tunaiji',
@@ -527,7 +554,8 @@ export const AYAH_BY_AYAH_RECITERS: AyahAudioReciter[] = [
     style: 'مرتل · حفص',
     riwayah: 'hafs',
     group: 'haramain',
-    getAyahUrl: (ayah) => `https://everyayah.com/data/khalefa_al_tunaiji_64kbps/002${pad3(ayah)}.mp3`,
+    getAyahUrl: (ayah, _global, surah = 2) =>
+      `https://everyayah.com/data/khalefa_al_tunaiji_64kbps/${pad3(surah)}${pad3(ayah)}.mp3`,
   },
   {
     id: 'muhammad_abdulkareem',
@@ -535,7 +563,8 @@ export const AYAH_BY_AYAH_RECITERS: AyahAudioReciter[] = [
     style: 'مرتل · حفص',
     riwayah: 'hafs',
     group: 'haramain',
-    getAyahUrl: (ayah) => `https://everyayah.com/data/Muhammad_AbdulKareem_128kbps/002${pad3(ayah)}.mp3`,
+    getAyahUrl: (ayah, _global, surah = 2) =>
+      `https://everyayah.com/data/Muhammad_AbdulKareem_128kbps/${pad3(surah)}${pad3(ayah)}.mp3`,
   },
 
   // المصحف المعلم ورواية ورش
@@ -545,7 +574,8 @@ export const AYAH_BY_AYAH_RECITERS: AyahAudioReciter[] = [
     style: 'المصحف المعلم · حفص',
     riwayah: 'hafs',
     group: 'riwayat',
-    getAyahUrl: (ayah) => `https://everyayah.com/data/Husary_Muallim_128kbps/002${pad3(ayah)}.mp3`,
+    getAyahUrl: (ayah, _global, surah = 2) =>
+      `https://everyayah.com/data/Husary_Muallim_128kbps/${pad3(surah)}${pad3(ayah)}.mp3`,
   },
   {
     id: 'ayman_sowaid',
@@ -553,7 +583,8 @@ export const AYAH_BY_AYAH_RECITERS: AyahAudioReciter[] = [
     style: 'المصحف المعلم · تجويد وتعليم',
     riwayah: 'hafs',
     group: 'riwayat',
-    getAyahUrl: (ayah) => `https://everyayah.com/data/Ayman_Sowaid_64kbps/002${pad3(ayah)}.mp3`,
+    getAyahUrl: (ayah, _global, surah = 2) =>
+      `https://everyayah.com/data/Ayman_Sowaid_64kbps/${pad3(surah)}${pad3(ayah)}.mp3`,
   },
   {
     id: 'warsh_yassin',
@@ -561,7 +592,8 @@ export const AYAH_BY_AYAH_RECITERS: AyahAudioReciter[] = [
     style: 'مرتل · رواية ورش عن نافع',
     riwayah: 'warsh',
     group: 'riwayat',
-    getAyahUrl: (ayah) => `https://everyayah.com/data/warsh/warsh_yassin_al_jazaery_64kbps/002${pad3(ayah)}.mp3`,
+    getAyahUrl: (ayah, _global, surah = 2) =>
+      `https://everyayah.com/data/warsh/warsh_yassin_al_jazaery_64kbps/${pad3(surah)}${pad3(ayah)}.mp3`,
   },
   {
     id: 'warsh_abdulbasit',
@@ -569,7 +601,8 @@ export const AYAH_BY_AYAH_RECITERS: AyahAudioReciter[] = [
     style: 'مرتل · رواية ورش عن نافع',
     riwayah: 'warsh',
     group: 'riwayat',
-    getAyahUrl: (ayah) => `https://everyayah.com/data/warsh/warsh_Abdul_Basit_128kbps/002${pad3(ayah)}.mp3`,
+    getAyahUrl: (ayah, _global, surah = 2) =>
+      `https://everyayah.com/data/warsh/warsh_Abdul_Basit_128kbps/${pad3(surah)}${pad3(ayah)}.mp3`,
   },
   {
     id: 'warsh_dossary',
@@ -577,52 +610,16 @@ export const AYAH_BY_AYAH_RECITERS: AyahAudioReciter[] = [
     style: 'مرتل · رواية ورش عن نافع',
     riwayah: 'warsh',
     group: 'riwayat',
-    getAyahUrl: (ayah) => `https://everyayah.com/data/warsh/warsh_ibrahim_aldosary_128kbps/002${pad3(ayah)}.mp3`,
+    getAyahUrl: (ayah, _global, surah = 2) =>
+      `https://everyayah.com/data/warsh/warsh_ibrahim_aldosary_128kbps/${pad3(surah)}${pad3(ayah)}.mp3`,
   },
 ];
 
-export const ALMAJD_YOUTUBE_VIDEOS: VideoEntry[] = [
-  {
-    id: 'majd-ghamdi',
-    youtubeId: 'BjY_uk1RIAQ',
-    title: 'تلاوة سورة البقرة كاملة مع عرض الآيات (الختمة المرتلة)',
-    reciterOrSpeaker: 'الشيخ سعد الغامدي',
-    channel: 'قناة المجد للقرآن الكريم',
-    scope: 'سورة البقرة كاملة · HD',
-  },
-  {
-    id: 'majd-ajamy',
-    youtubeId: 'c7pIZKino7o',
-    title: 'سورة البقرة كاملة بالخط العثماني لتحصين البيوت',
-    reciterOrSpeaker: 'الشيخ أحمد بن علي العجمي',
-    channel: 'قناة المجد للقرآن الكريم',
-    scope: 'سورة البقرة كاملة · HD',
-  },
-  {
-    id: 'majd-abdulbasit',
-    youtubeId: '34ycSZYLUp8',
-    title: 'سورة البقرة كاملة (ترتيل) — عرض الآيات من المصحف',
-    reciterOrSpeaker: 'الشيخ عبد الباسط عبد الصمد',
-    channel: 'قناة المجد للقرآن الكريم',
-    scope: 'سورة البقرة كاملة',
-  },
-  {
-    id: 'majd-minshawi',
-    youtubeId: 'UFYaCuhqKlc',
-    title: 'سورة البقرة كاملة (مرتل) — مع تتبع الآيات',
-    reciterOrSpeaker: 'الشيخ محمد صديق المنشاوي',
-    channel: 'قناة المجد للقرآن الكريم',
-    scope: 'سورة البقرة كاملة',
-  },
-  {
-    id: 'majd-bukhait',
-    youtubeId: 'sHjc2Rprvg0',
-    title: 'سورة البقرة كاملة بتلاوة خاشعة وعرض الآيات',
-    reciterOrSpeaker: 'الشيخ محمد البخيت',
-    channel: 'قناة المجد للقرآن الكريم',
-    scope: 'سورة البقرة كاملة · HD',
-  },
-];
+export {
+  ALMAJD_PLAYLIST_ID,
+  ALMAJD_PLAYLIST_URL,
+  ALMAJD_YOUTUBE_VIDEOS,
+} from './almajdVideos';
 
 export const ABDELMONEM_TAFSIR_VIDEOS: VideoEntry[] = [
   {
